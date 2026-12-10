@@ -4,7 +4,7 @@
 
 用法：
   npx vite build --minify false --outDir /tmp/fm-nomin      # 需用不壓縮的建置（才能辨認 Three.js 內部的 UUID 亂數）
-  python3 tests/parity_test.py /tmp/fm-nomin/index.html [舊版 HTML，預設 legacy/town-v0.7-single.html] [種子，預設 1,2,3,4]
+  python3 tests/parity_test.py /tmp/fm-nomin/index.html [舊版 HTML] [種子 1,2,3,4] [角色 0,4,5,7] [難度 normal]
 
 說明：Three.js 建立物件時會用 Math.random 產生 UUID，打包方式不同會讓呼叫順序不同，
       因此測試時把 UUID 用的亂數和遊戲用的亂數分開，只固定遊戲邏輯的亂數。
@@ -15,6 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NEW = sys.argv[1]
 OLD = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '..', 'legacy', 'town-v0.7-single.html')
 SEEDS = [int(x) for x in (sys.argv[3] if len(sys.argv) > 3 else '1,2,3,4').split(',')]
+CAST = sys.argv[4] if len(sys.argv) > 4 else '0,4,5,7'          # 出場角色（ROSTER 編號）
+AI = sys.argv[5] if len(sys.argv) > 5 else 'normal'              # 電腦難度 easy / normal / hard
 INIT = """(() => { let s = %d >>> 0; const R0 = Math.random; Math.random = () => {
   if ((new Error().stack || '').includes('generateUUID')) return R0();
   s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"""
@@ -33,7 +35,7 @@ try:
                 ctx = b.new_context(); ctx.add_init_script(INIT % seed); pg = ctx.new_page(); errs = []
                 pg.on('pageerror', lambda e: errs.append(str(e)))
                 pg.goto(f'http://localhost:8840/{f}?sim=1', wait_until='domcontentloaded'); pg.wait_for_function('!!window.__simRun', timeout=90000)
-                r = pg.evaluate("__simRun([0,4,5,7], {mode:'wealth', len:1, ai:'normal'})")
+                r = pg.evaluate(f"__simRun([{CAST}], {{mode:'wealth', len:1, ai:'{AI}'}})")
                 res[f] = (r['worth'], r['winner'], r['kind'], r['out'], len(r['stats']['days']), r['stats'].get('toll'), errs); ctx.close()
             same = res['old.html'] == res['new.html']; bad += not same
             print(f"種子 {seed}：{'✅ 完全相同' if same else '❌ 不同'}  {res['old.html'][:3] if same else res}", flush=True)

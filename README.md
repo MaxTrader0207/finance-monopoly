@@ -4,7 +4,7 @@ Wei Studio 開發中的 3D 卡通小鎮金融大富翁：買股票當董事長�
 
 - 技術：Three.js 0.160 + Vite + TypeScript
 - 建置結果：**單一 HTML 檔**（`dist/index.html`），雙擊或放到任何網頁空間就能玩
-- 目前版本：v0.8（第 3 階段重構：由單一 HTML 檔拆成模組與資料檔）
+- 目前版本：v0.8（第 3 階段重構：由單一 HTML 檔拆成模組與資料檔；卡牌與 AI 已是有型別的獨立模組）
 
 ## 快速開始
 
@@ -25,10 +25,14 @@ src/styles/*.css        樣式
 src/data/*.json         ★ 遊戲內容資料（改這裡就能加內容）
 src/data/types.ts       資料格式的型別定義
 src/data/index.ts       讀入 JSON 並套上型別
-src/game/NN-*.ts        遊戲主程式（依檔名順序執行）
+src/core/               共用型別（types.ts）與共用狀態存取點 G（game.ts）
+src/cards/              ★ 卡牌模組（TypeScript 嚴格模式）
+src/ai/                 ★ 電腦對手模組（TypeScript 嚴格模式）
+src/game/NN-*.ts        其餘遊戲主程式（依檔名順序串接執行，逐步搬成模組中）
 scripts/validate-data.mjs  資料檢查
 tests/                  自動測試（Playwright）
 tools/migrate.mjs       一次性遷移工具（由舊版單檔拆出，僅供追溯）
+tools/extract-module.mjs 把 src/game/ 裡的宣告搬成獨立模組的工具
 legacy/                 重構前的單檔版本（對照用）
 ```
 
@@ -43,10 +47,10 @@ legacy/                 重構前的單檔版本（對照用）
 | 08-characters | Q 版角色模型與頭像 |
 | 09-dice-camera | 骰子、浮動文字、鏡頭跟隨 |
 | 10-rules-market | 破關條件、行情、持股、董事長、收盤新聞 |
-| 11-cards | 金融卡與特殊卡效果 |
+| 11-cards | 開局示範手牌（卡牌邏輯已搬到 `src/cards/`） |
 | 12-quiz | 知識挑戰（難度依遊戲進度調整） |
 | 13-ui-landing | 對話泡泡、彈窗、行情面板、落點處理 |
-| 14-ai | 電腦對手策略、擲骰台詞與動作 |
+| 14-ai | 擲骰前台詞、對話泡泡、專屬擲骰動作（AI 策略已搬到 `src/ai/`） |
 | 15-abilities | 角色選擇、角色能力、破產、AI 難度、事件紀錄、畫質 |
 | 16-turn | 收盤結算與回合流程 |
 | 17-park-build | 金融樂園設施、蓋建築 |
@@ -65,6 +69,24 @@ legacy/                 重構前的單檔版本（對照用）
 > 這些檔案在建置時會**依檔名順序串接成同一個模組**（見 `vite.config.ts` 的 `gameParts`），所以彼此共用變數，執行結果和舊版單檔完全相同。
 > 這是為了安全重構的第一步；之後可以一檔一檔改成有 `import`/`export` 的獨立模組並補上型別（目前檔頭有 `// @ts-nocheck`）。
 > 新增檔案時，用兩位數編號決定執行順序。
+
+## 獨立模組：`src/cards/`、`src/ai/`
+
+| 檔案 | 內容 |
+|---|---|
+| `cards/catalog.ts` | 卡牌清單與分類（`CARD`、`FIN_KEYS`、`ATK_KEYS`、`HAND_MAX`）、圖示與底色 |
+| `cards/rules.ts` | 公平開局發牌 `dealStart`、抽牌 `drawCard`、能否使用 `cardOk`、`others`、`mostHeld` |
+| `cards/effects.ts` | 金融卡效果 `useCard`、特殊卡效果 `attack`，以及選公司、調股價、瞬移、送監獄／醫院 |
+| `cards/hand-ui.ts` | 畫面下方手牌 `renderHand`、點卡片後的選單 `cardMenu` |
+| `ai/strategy.ts` | 擲骰前行動 `aiPre`、特殊卡評分 `atkScore`／出手 `aiAttack`、金融卡判斷 `aiFinCards`、遙控骰子落點 `tileScore`／`bestDice` |
+
+這兩個模組以 TypeScript 嚴格模式撰寫，`npm run typecheck` 會檢查。它們需要的共用狀態（玩家 `PL`、股價 `COMP`、回合 `cur`、畫面函式 `toast`／`ask`…）都透過 **`G`** 取得：
+
+- `src/core/game.ts` 定義 `Game` 介面（每個共用名稱的型別與說明），`G` 是它的實例。
+- `src/game/00-core.ts` 在啟動時呼叫 `bindGame({...})`，每個屬性都是 getter，永遠取到最新值；被其他片段包裝過的函式（例如模擬模式包裝的 `useCard`）也一樣。
+- 串接片段那一側，則從模組取出同名常數繼續使用，所以其他片段不用改。
+
+**之後要搬其他區塊**（例如股市、NPC）：寫一份搬移計畫 JSON 交給 `node tools/extract-module.mjs`，工具會依語法樹搬移宣告、把外部名稱改成 `G.名稱`，再印出需要加進 `Game` 介面與 `bindGame` 的名稱；補上型別後用一致性測試確認行為不變。
 
 ## 加內容不用改程式：`src/data/`
 
@@ -90,6 +112,7 @@ npm run build
 python3 tests/smoke_test.py                 # 冒煙測試：載入、無錯誤、可開局
 python3 tests/victory_test.py               # 8 位角色＋電腦獲勝＋關卡破關的勝利動畫（約 15 分鐘）
 python3 tests/victory_test.py --only 0,4    # 只測部分角色
+python3 tests/cards_ui_test.py              # 卡牌介面：點手牌使用金融卡、選公司、對電腦用特殊卡
 python3 tests/simrun.py 80 sim.jsonl 8820   # 平衡模擬 80 局
 python3 tests/analyze.py sim.jsonl          # 模擬結果分析：角色勝率、破產率、座位勝率
 ```
@@ -99,6 +122,7 @@ python3 tests/analyze.py sim.jsonl          # 模擬結果分析：角色勝率�
 ```bash
 npm run build:nomin                                   # 不壓縮建置到 /tmp/fm-nomin
 python3 tests/parity_test.py /tmp/fm-nomin/index.html # 預設和 legacy/ 的 v0.7 比對
+python3 tests/parity_test.py /tmp/fm-nomin/index.html legacy/town-v0.7-single.html 11,12 1,2,3,6 hard  # 指定種子、角色、難度
 ```
 
 推上 GitHub 後，`.github/workflows/ci.yml` 會自動跑資料檢查、型別檢查、建置、冒煙測試與部分勝利動畫測試，建置好的 `index.html` 可在 Actions 頁面下載。

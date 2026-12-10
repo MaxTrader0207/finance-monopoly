@@ -26,6 +26,8 @@ jobs:
         run: pip install playwright && python -m playwright install --with-deps chromium
       - name: 冒煙測試
         run: python tests/smoke_test.py
+      - name: 卡牌介面測試
+        run: python tests/cards_ui_test.py
       - name: 勝利動畫測試（阿發、嗶嗶）
         run: python tests/victory_test.py --only 0,4 --no-extra
       - uses: actions/upload-artifact@v4

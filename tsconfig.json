@@ -3,13 +3,28 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "strict": true,
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vite/client", "node"]
+    "types": [
+      "vite/client",
+      "node"
+    ]
   },
-  "include": ["src/data", "src/main.ts", "src/vite-env.d.ts", "vite.config.ts"]
+  "include": [
+    "src/data",
+    "src/core",
+    "src/cards",
+    "src/ai",
+    "src/main.ts",
+    "src/vite-env.d.ts",
+    "vite.config.ts"
+  ]
 }

@@ -2,7 +2,23 @@
 // 大部分遊戲程式仍在 src/game/ 的串接片段裡；已搬成獨立模組的程式（卡牌、AI）透過 G 讀寫那些共用變數與函式。
 // G 由 src/game/00-core.ts 在啟動時用 bindGame() 綁定，每個屬性都是 getter，永遠取到最新值（包含被其他片段包裝過的函式）。
 import type * as THREE from 'three';
-import type { AiProfile, AskButton, AskOptions, Building, CardKey, Character, Company, CompanyId, News, Npc, NpcOnBoard, Player, PlayerIndex, Tile, AbilityKey } from './types';
+import type {
+  AiProfile,
+  AskButton,
+  AskOptions,
+  Building,
+  CardKey,
+  Character,
+  Company,
+  CompanyId,
+  News,
+  Npc,
+  NpcOnBoard,
+  Player,
+  PlayerIndex,
+  Tile,
+  AbilityKey,
+} from './types';
 
 /** 角色模型：Three.js 群組，userData 放手臂、動作狀態等 */
 export type CharModel = THREE.Group & { userData: Record<string, any> };
@@ -44,6 +60,7 @@ export interface Game {
   follow: CharModel;
   // ---- 規則函式 ----
   abOf(i: PlayerIndex): AbilityKey;
+  fmt(v: number): string;
   aip(): AiProfile;
   aiProd(i: PlayerIndex): void;
   buildCost(id: CompanyId, t: number): number;
@@ -75,5 +92,7 @@ export interface Game {
 }
 
 export let G: Game;
-export function bindGame(g: Game): void { G = g; }
+export function bindGame(g: Game): void {
+  G = g;
+}
 export type { CardKey };
