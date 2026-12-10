@@ -83,6 +83,7 @@ export function cardOk(i: PlayerIndex, k: CardKey, t?: PlayerIndex | null): stri
     if (!ids.some(id => p.cash >= COMP[+id][2] * 3)) return '你的現金付不起收購股款。';
   }
   if (k === 'police' && q.jail) return q.name + ' 已經在監獄裡了。';
+  if ((k === 'audit' || k === 'police' || k === 'freeze') && abOf(t) === 'alien') return q.name + ' 不受地球法律管轄，查稅、報警、檢舉都對他無效。';
   if ((k === 'robin' || k === 'treat' || k === 'deptax') && abOf(t) === 'rich') return q.name + ' 有家族信託保護，這張卡對她無效。';
   if (k === 'robin' && q.cash <= p.cash) return q.name + ' 的現金沒有比你多。';
   if (k === 'deptax' && !(q.dep > 0)) return q.name + ' 沒有定存。';

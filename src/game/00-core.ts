@@ -40,7 +40,7 @@ const { IND, COMP, INIT, BT, BTYPE, BTYPE0, CHAIR_MIN, FREE_MIN, FEE, TAX, feeOf
 let checkWin = MarketModule.checkWin;
 let renderGoal = MarketModule.renderGoal;
 let goalBody = MarketModule.goalBody;
-const { alive, aliveIdx, settleDebt, bankrupt, landOn, rollAnim2, quickRoll, fxSkip, TOUR_BASE, TOUR_PER, TOUR_COMPS, tourPay, ALIEN_CASH, readyHuman, turn } = TurnModule;
+const { alive, aliveIdx, settleDebt, bankrupt, landOn, rollAnim2, quickRoll, fxSkip, TOUR_BASE, TOUR_PER, TOUR_COMPS, tourPay, ALIEN_BONUS, ALIEN_CASH, readyHuman, turn } = TurnModule;
 let closeDay = TurnModule.closeDay;
 let gameOver = TurnModule.gameOver;
 let endTurn = TurnModule.endTurn;

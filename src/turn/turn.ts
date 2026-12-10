@@ -44,8 +44,9 @@ export function tourPay(i: PlayerIndex): { held: number; pay: number } {
 
 /** 收盤：套用新聞、結算選擇權／漲跌預測／定存／護盤／角色能力／融資利息／加密幣／放空／公債，檢查斷頭與欠款，抽下一則新聞 */
 
-/** 嗶嗶經過起點、手牌已滿時，外星補給改發的現金 */
-export const ALIEN_CASH = 250;
+/** 嗶嗶經過起點的外星補給：一定拿 ALIEN_BONUS 現金＋一張金融卡；手牌已滿時改多拿 ALIEN_CASH */
+export const ALIEN_BONUS = 200,
+  ALIEN_CASH = 250;
 export async function closeDay(): Promise<void> {
   const before = PL.map((_, i) => stockVal(i)),
     idx0 = indexNow(),
@@ -329,12 +330,13 @@ export async function turn(): Promise<void> {
         const sal = abOf(i) === 'salary' ? 600 : 500;
         p.cash += sal;
         if (abOf(i) === 'alien') {
+          p.cash += ALIEN_BONUS;
           if (p.cards.length < HAND_MAX) {
             const kk = drawCard(i);
-            toast(`${p.name} 收到外星補給<small>多抽一張「${CARD[kk].name}」</small>`, 1600);
+            toast(`${p.name} 收到外星補給<small>$${ALIEN_BONUS} 和一張「${CARD[kk].name}」</small>`, 1600);
           } else {
             p.cash += ALIEN_CASH;
-            toast(`${p.name} 收到外星補給<small>手牌滿了，改領 $${ALIEN_CASH}</small>`, 1600);
+            toast(`${p.name} 收到外星補給<small>手牌滿了，改領 $${ALIEN_BONUS + ALIEN_CASH}</small>`, 1600);
           }
         }
         G.pop('+$' + sal, '#22b573', ch.position.clone().add(new THREE.Vector3(0, 1.6, 0)));

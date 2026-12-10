@@ -64,6 +64,11 @@ def main():
             C['查稅卡：對手現金減少 10%（至少 $200）'] = abs((tc0 - tc1) - exp) < 0.01
             if not C['查稅卡：對手現金減少 10%（至少 $200）']: print('查稅', target, tc0, tc1, exp)
             C['手牌全部用完'] = pg.evaluate("window.__t.PL[0].cards.length") == 0
+            # 嗶嗶不受地球法律管轄：查稅、報警、銀管會檢舉對他無效，其他特殊卡照常有效
+            r = pg.evaluate("""(() => { const T = window.__t, q = T.PL[1], cid = q.cid; q.cid = 4;
+              const out = Object.fromEntries(['audit', 'police', 'freeze', 'scam', 'banana'].map(k => [k, T.cardOk(0, k, 1)])); q.cid = cid; return out; })()""")
+            C['嗶嗶：查稅、報警、檢舉三張卡對他無效'] = all('地球法律' in r[k] for k in ('audit', 'police', 'freeze'))
+            C['嗶嗶：其他特殊卡照常有效'] = not r['scam'] and not r['banana']
             b.close()
     finally:
         if srv: srv.terminate()
