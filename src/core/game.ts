@@ -4,7 +4,7 @@
 // 每個屬性都是 getter，永遠取到最新值，包含被其他片段包裝過的函式（例如收盤 closeDay 會被走勢圖、商品、模擬模式包裝）。
 // 這裡的成員清單應與 tools/link-modules.mjs 印出的「仍經由 G 取得」一致。
 import type * as THREE from 'three';
-import type { Building, Company, CompanyId, News, Npc, NpcOnBoard, PlayerIndex, Tile } from './types';
+import type { Building, Company, CompanyId, News, NpcOnBoard, PlayerIndex, Tile } from './types';
 
 /** 角色模型：Three.js 群組，userData 放手臂、動作狀態等 */
 export type CharModel = THREE.Group & { userData: Record<string, any> };
@@ -20,8 +20,6 @@ export interface Game {
   readonly BT: Building[];
   /** 每家公司目前的建築等級（BT 的索引） */
   readonly BTYPE: number[];
-  readonly NPC_DEF: Record<string, Npc>;
-  readonly npcs: NpcOnBoard[];
   readonly tiles: Tile[];
   /** 外環格數、捷徑分岔格、捷徑匯合格、捷徑格清單 */
   readonly NR: number;
@@ -53,6 +51,20 @@ export interface Game {
   /** 骰子模型與各點數朝上的旋轉角度 */
   readonly die: THREE.Mesh;
   readonly UP: Record<number, [number, number, number]>;
+  readonly scene: THREE.Scene;
+  /** 格子表面高度、格子座標轉世界座標 */
+  readonly TOPY: number;
+  wp(x: number, y: number): THREE.Vector3;
+  /** 材質小工具：顏色＋其他參數 */
+  M(c: THREE.ColorRepresentation, o?: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial;
+  /** 皮膚色 */
+  readonly SKIN: string;
+  /** 畫文字的招牌貼圖 */
+  facadeTex(txt: string, bg: string, fg: string, w?: number, h?: number): THREE.Texture;
+  /** 讓群組裡所有網格產生與接收陰影 */
+  shadeAll(g: THREE.Object3D): void;
+  /** 3D 文字標籤的螢幕尺寸上限（px） */
+  capSp<T extends THREE.Sprite>(sp: T, px: number): T;
   /** 玩家設定（音樂、音效、速度、鏡頭、畫質…） */
   readonly SET: { music: boolean; vol: number; sfx: boolean; speed: string; cam: boolean; shuffle: boolean; aiFast: boolean; gfx: string };
   /** 本機儲存（localStorage 包裝） */
@@ -74,6 +86,8 @@ export interface Game {
   readonly balloonDay: number;
   /** 遊戲是否已開始（標題畫面時為 false） */
   readonly started: boolean;
+  /** NPC 停留時間（毫秒，測試時可調短） */
+  readonly npcLife: number;
 
   // ---- 規則（仍在串接片段，或會被包裝的函式） ----
   aiProd(i: PlayerIndex): void;
@@ -81,8 +95,6 @@ export interface Game {
   buildCost(id: CompanyId, t: number): number;
   /** 擴建選單（bot＝電腦自動決定） */
   buildMenu(i: PlayerIndex, id: CompanyId, bot?: boolean): Promise<unknown>;
-  /** 知識挑戰 */
-  quiz(i: PlayerIndex, head: THREE.Vector3): Promise<unknown>;
   /** 破產時把期貨、公債、泡泡幣全部變現 */
   prodLiquidate(i: PlayerIndex): void;
   /** 期貨／公債／加密幣交易畫面 */
@@ -107,6 +119,8 @@ export interface Game {
   /** 擲骰動畫，回傳點數 v */
   rollAnim(i: PlayerIndex, v: number): Promise<number>;
   preRollTalk(i: PlayerIndex): Promise<void>;
+  /** 角色頭上的對話泡泡 */
+  bubble(i: PlayerIndex, text: string, ms?: number): void;
 
   // ---- 畫面與互動 ----
   $(id: string): HTMLElement;

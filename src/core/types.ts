@@ -1,4 +1,5 @@
 // 遊戲共用的領域型別（玩家、公司、選項…）
+import type * as THREE from 'three';
 import type cardsJson from '../data/cards.json';
 import type { AbilityKey, Building, Character, IndustryKey, Npc } from '../data/types';
 export type { AbilityKey, Building, Character, IndustryKey, Npc };
@@ -71,11 +72,21 @@ export interface Tile {
   xy: [number, number];
   bridge?: boolean;
 }
+/** 場上的 NPC */
 export interface NpcOnBoard {
+  /** NPC 代號（npcs.json 的鍵） */
   k: string;
+  /** 所在格子 */
   t: number;
+  /** 3D 模型 */
+  g: THREE.Group;
+  /** 登場時間、下次移動、下次說話（performance.now() 毫秒） */
+  born: number;
+  nextMove: number;
+  nextTalk: number;
+  moving: boolean;
   /** 已經離場 */
-  gone?: boolean;
+  gone: boolean;
 }
 export interface News {
   t: string;

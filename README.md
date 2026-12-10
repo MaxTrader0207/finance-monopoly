@@ -31,6 +31,8 @@ src/market/             ★ 股市：持股、董事長、融資（economy）、
 src/turn/               ★ 回合流程：擲骰移動、落點處理、破產、擲骰動作、回合結束、收盤結算、遊戲結束
 src/characters/         ★ 角色能力、角色選擇畫面
 src/ui/                 ★ 彈窗、事件紀錄、畫質設定
+src/quiz/               ★ 知識挑戰：分難度抽題、答題畫面、獎勵
+src/npc/                ★ 五位 NPC：模型、登場與離場、相遇效果、玩家閒聊
 src/cards/              ★ 卡牌模組
 src/ai/                 ★ 電腦對手模組
 src/game/NN-*.ts        其餘遊戲主程式（依檔名順序串接執行，逐步搬成模組中）
@@ -55,14 +57,14 @@ legacy/                 重構前的單檔版本（對照用）
 | 09-dice-camera | 骰子、浮動文字、鏡頭跟隨 |
 | 10-rules-market | 回合狀態變數（cur、day、busy…）、開局持股、第一則新聞（規則已搬到 `src/market/`） |
 | 11-cards | 開局示範手牌（卡牌邏輯已搬到 `src/cards/`） |
-| 12-quiz | 知識挑戰（難度依遊戲進度調整） |
+| 12-quiz | 舊存檔相容用的題目袋（知識挑戰已搬到 `src/quiz/`） |
 | 14-ai | 擲骰前台詞、對話泡泡、專屬擲骰動作（AI 策略已搬到 `src/ai/`） |
 | 16-turn | 擲骰與自動按鈕（流程已搬到 `src/turn/`） |
 | 17-park-build | 金融樂園設施、蓋建築 |
 | 18-save-audio | 存檔、自動存檔、設定、音樂音效 |
 | 19-menu-title | 選單、標題畫面、效能合併 |
 | 20-codex-assets | 卡片圖鑑、玩家資產面板 |
-| 21-npc | 五位 NPC |
+| 21-npc | NPC 停留時間變數（NPC 已搬到 `src/npc/`） |
 | 22-guide | 新手指引與互動導覽 |
 | 23-sim | 模擬模式（`?sim=1`，平衡測試用） |
 | 24-charts | 股價走勢圖 |
@@ -94,6 +96,11 @@ legacy/                 重構前的單檔版本（對照用）
 | `turn/landing.ts` | 落點處理 `landOn`：公司格服務費與認購、新聞、命運、稅務局、銀管會、知識挑戰、抽卡、警察局、醫院、金融樂園… |
 | `turn/bankruptcy.ts` | 欠款處理 `settleDebt`（定存 → 急售股票 → 變現商品）、破產出局 `bankrupt` |
 | `turn/roll-fx.ts` | 後加入角色的專屬擲骰動作、快速擲骰、是否快轉 |
+| `quiz/quiz.ts` | 題目 `QUIZ`、難度設定 `QLV`、依進度選難度 `pickLevel`、抽題 `nextQuiz`、答題 `quiz` |
+| `npc/model.ts` | NPC 3D 模型與頭上名牌 |
+| `npc/lifecycle.ts` | NPC 設定 `NPC_DEF`、場上 NPC `npcs`、登場 `spawnNPC`、離場 `removeNPC`、移動、每格更新 `npcTick` |
+| `npc/meet.ts` | 碰到 NPC 的效果 `npcMeet` |
+| `npc/chatter.ts` | 玩家角色隨機閒聊 |
 | `ai/difficulty.ts` | 電腦難度參數 `AIP`、本局難度 `aip()` |
 | `turn/turn.ts` | 真人準備 `readyHuman`、一回合 `turn`、回合結束 `endTurn`、收盤 `closeDay`、遊戲結束 `gameOver` |
 | `cards/catalog.ts` | 卡牌清單與分類（`CARD`、`FIN_KEYS`、`ATK_KEYS`、`HAND_MAX`）、圖示與底色 |
@@ -106,7 +113,7 @@ legacy/                 重構前的單檔版本（對照用）
 
 - `src/core/game.ts` 定義 `Game` 介面（每個共用名稱的型別與說明），`G` 是它的實例。
 - `src/game/00-core.ts` 在啟動時呼叫 `bindGame({...})`，每個屬性都是 getter，永遠取到最新值；被其他片段包裝過的函式（例如模擬模式包裝的 `useCard`）也一樣。
-- 會被其他片段「包裝」的函式（`closeDay`、`endTurn`、`gameOver`、`checkWin`、`renderGoal`、`goalBody`、`useCard`，清單在 `tools/wrapped.json`），模組之間也一律經由 `G` 呼叫，確保走勢圖、商品、模擬模式、勝利動畫加上的功能都會執行。
+- 會被其他片段「包裝」的函式（`closeDay`、`endTurn`、`gameOver`、`checkWin`、`renderGoal`、`goalBody`、`useCard`、`npcMeet`，清單在 `tools/wrapped.json`），模組之間也一律經由 `G` 呼叫，確保走勢圖、商品、模擬模式、勝利動畫加上的功能都會執行。
 - 串接片段那一側，則從模組取出同名常數繼續使用，所以其他片段不用改。
 - `npm run typecheck` 也會檢查 `Game` 介面是否剛好列出模組實際用到的名稱。
 
@@ -143,6 +150,7 @@ python3 tests/victory_test.py               # 8 位角色＋電腦獲勝＋關�
 python3 tests/victory_test.py --only 0,4    # 只測部分角色
 python3 tests/cards_ui_test.py              # 卡牌介面：點手牌使用金融卡、選公司、對電腦用特殊卡
 python3 tests/market_ui_test.py             # 行情與落點：買股、賣股、融資買進、走到公司格九折認購
+python3 tests/quiz_npc_ui_test.py           # 知識挑戰答對／答錯、NPC 登場、財氣哥與多頭哥效果
 python3 tests/simrun.py 80 sim.jsonl 8820   # 平衡模擬 80 局
 python3 tests/analyze.py sim.jsonl          # 模擬結果分析：角色勝率、破產率、座位勝率
 ```

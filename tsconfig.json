@@ -28,6 +28,8 @@
     "src/ai",
     "src/characters",
     "src/ui",
+    "src/quiz",
+    "src/npc",
     "src/main.ts",
     "src/vite-env.d.ts",
     "vite.config.ts"

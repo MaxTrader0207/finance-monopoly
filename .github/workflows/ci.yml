@@ -30,6 +30,8 @@ jobs:
         run: python tests/cards_ui_test.py
       - name: 行情與落點介面測試
         run: python tests/market_ui_test.py
+      - name: 知識挑戰與 NPC 介面測試
+        run: python tests/quiz_npc_ui_test.py
       - name: 勝利動畫測試（阿發、嗶嗶）
         run: python tests/victory_test.py --only 0,4 --no-extra
       - uses: actions/upload-artifact@v4
