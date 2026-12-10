@@ -14,11 +14,13 @@ import * as MarketModule from '/src/market/index.ts';
 import * as TurnModule from '/src/turn/index.ts';
 import * as CardsModule from '/src/cards/index.ts';
 import * as AiModule from '/src/ai/index.ts';
+import * as QuizModule from '/src/quiz/index.ts';
+import * as NpcModule from '/src/npc/index.ts';
 import { bindGame } from '/src/core/game.ts';
 // 已搬成獨立模組的程式：取出成共用名稱，其餘片段照舊使用（會被其他片段包裝的函式用 let）
 const { fmt, SIM, simYield, tween, wait, READ_EXTRA, toastT, toast } = UtilModule;
 const { ROSTER, PL, PFRESH } = StateModule;
-const { say, ask, EVLOG, logEv, renderLog, toggleLog, applyGfx } = UiModule;
+const { say, ask, LogEntry, EVLOG, logEv, renderLog, toggleLog, applyGfx } = UiModule;
 const { abOf, luckyDraw, selectChar } = CharactersModule;
 const { next } = BoardModule;
 const { CHAIR_MIN, FREE_MIN, FEE, TAX, feeOf, floatOf, stockVal, worth, LOAN_RATE, MAINT, LOAN_CAP, mRatio, loanRoom, marginCall, indexNow, chairOf, updateChair, give, sellShares, GameMode, ModeKey, MODES, LENS, CFG, goalOf, goalText, openGoal, setupGame, NEWS, pickNews, effectText, applyNews, marketHTML, openMarket } = MarketModule;
@@ -32,6 +34,9 @@ let endTurn = TurnModule.endTurn;
 const { CARD, CARD_KEYS, FIN_KEYS, ATK_KEYS, HAND_MAX, cardSvg, cardBg, cardTag, attack, pickCompany, bumpPrice, warp, sendTo, payMed, renderHand, cardMenu, START_WORTH, dealStart, drawCard, canAct, others, mostHeld, cardOk } = CardsModule;
 let useCard = CardsModule.useCard;
 const { AIP, aip, aiPre, TAUNT, taunt, atkScore, aiAttack, tileScore, bestDice, newsBias, aiFinCards } = AiModule;
+const { QUIZ, QLV, QB, pickLevel, nextQuiz, quiz } = QuizModule;
+const { PL_LINES, plTalkAt, plTalk, NPC_DEF, NPC_LIFE, npcs, spawnNPC, removeNPC, renderNpcBar, npcHop, npcTick, makeNPC, drawNpcLabel, npcPos } = NpcModule;
+let npcMeet = NpcModule.npcMeet;
 // </modules>
 
 const $ = id => document.getElementById(id);
@@ -50,22 +55,26 @@ bindGame({
   get JAIL() { return JAIL; },
   get JOIN() { return JOIN; },
   get LS() { return LS; },
+  get M() { return M; },
   get MAXDAY() { return MAXDAY; },
-  get NPC_DEF() { return NPC_DEF; },
   get NR() { return NR; },
   get SET() { return SET; },
   get SHORT() { return SHORT; },
+  get SKIN() { return SKIN; },
   get SPD() { return SPD; }, set SPD(v) { SPD = v; },
   get TNAME() { return TNAME; },
+  get TOPY() { return TOPY; },
   get UP() { return UP; },
   get aiProd() { return aiProd; },
   get auto() { return auto; }, set auto(v) { auto = v; },
   get balloonDay() { return balloonDay; },
   get baseSpd() { return baseSpd; },
   get birds() { return birds; },
+  get bubble() { return bubble; },
   get buildCost() { return buildCost; },
   get buildMenu() { return buildMenu; },
   get busy() { return busy; }, set busy(v) { busy = v; },
+  get capSp() { return capSp; },
   get chars() { return chars; },
   get checkWin() { return checkWin; },
   get closeDay() { return closeDay; },
@@ -75,6 +84,7 @@ bindGame({
   get die() { return die; },
   get drawBoard() { return drawBoard; },
   get endTurn() { return endTurn; },
+  get facadeTex() { return facadeTex; },
   get flagOf() { return flagOf; },
   get follow() { return follow; }, set follow(v) { follow = v; },
   get gameOver() { return gameOver; },
@@ -84,18 +94,19 @@ bindGame({
   get indexHist() { return indexHist; },
   get marketMood() { return marketMood; }, set marketMood(v) { marketMood = v; },
   get nextNews() { return nextNews; }, set nextNews(v) { nextNews = v; },
+  get npcLife() { return npcLife; },
   get npcMeet() { return npcMeet; },
-  get npcs() { return npcs; },
   get openProducts() { return openProducts; },
   get placeBuilding() { return placeBuilding; },
   get pop() { return pop; },
   get preRollTalk() { return preRollTalk; },
   get prodLiquidate() { return prodLiquidate; },
   get prodVal() { return prodVal; },
-  get quiz() { return quiz; },
   get renderer() { return renderer; },
   get rollAnim() { return rollAnim; },
+  get scene() { return scene; },
   get sfx() { return sfx; },
+  get shadeAll() { return shadeAll; },
   get showChart() { return showChart; },
   get showIndexChart() { return showIndexChart; },
   get sparkSVG() { return sparkSVG; },
@@ -110,6 +121,7 @@ bindGame({
   get waiting() { return waiting; }, set waiting(v) { waiting = v; },
   get walkers() { return walkers; },
   get where() { return where; },
+  get wp() { return wp; },
 });
 // </bind>
 let renderer;

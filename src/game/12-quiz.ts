@@ -1,31 +1,4 @@
 // @ts-nocheck — 遊戲主程式片段：建置時依檔名順序串接成同一個模組（見 vite.config.ts），變數彼此共用。
-/* ===== 金融知識題庫 ===== */
-const QUIZ = QUIZ_DATA.map(x => ({ q: x.q, o: [...x.options], e: x.explain, lv: x.level, tp: x.topic }));
+/* ===== 金融知識題庫（規則已搬到 src/quiz/，題目在 data/quiz.json） ===== */
+// 舊版抽題用的題目袋：目前出題改用 src/quiz 的分難度題目袋，這裡只為了讀取舊存檔時相容而保留
 let quizBag = [];
-let nextQuiz = function () { if (!quizBag.length) quizBag = QUIZ.map((_, k) => k).sort(() => Math.random() - 0.5); return QUIZ[quizBag.pop()]; };
-/* ===== 獨立模組 4-1：金融知識題庫擴充（150 題，分難度與主題） =====
-   格式：[難度 1~3, 主題, 題目, [正確答案, 錯誤1, 錯誤2, 錯誤3], 解說]；之後可直接搬成 JSON 檔 */
-// 題庫已移到 data/quiz.json
-// 原有 50 題依關鍵字自動標上主題與難度
-
-const QLV = { 1: { name: '初級', star: '★☆☆', bonus: 300, col: '#22b573' }, 2: { name: '中級', star: '★★☆', bonus: 400, col: '#f59e0b' }, 3: { name: '高級', star: '★★★', bonus: 550, col: '#e5484d' } };
-// 依遊戲進度調整出題難度：前期多初級、後期多高級；同難度題目抽完才會重複
-let QB = { 1: [], 2: [], 3: [] };
-function pickLevel() { const r = Math.random(), ph = Math.min(1, (day - 1) / Math.max(1, MAXDAY - 1));
-  const w = ph < 0.34 ? [0.7, 0.3, 0] : ph < 0.67 ? [0.3, 0.5, 0.2] : [0.15, 0.4, 0.45]; return r < w[0] ? 1 : r < w[0] + w[1] ? 2 : 3; }
-nextQuiz = function () { const lv = pickLevel(); if (!QB[lv] || !QB[lv].length) QB[lv] = QUIZ.map((Q, k) => Q.lv === lv ? k : -1).filter(k => k >= 0).sort(() => Math.random() - 0.5); return QUIZ[QB[lv].pop()]; };
-
-async function quiz(i, head) {
-  if (PL[i].quizfail) { PL[i].quizfail = false; PL[i].streak = 0; PL[i].quizx2 = false; sfx('ng'); pop('熬夜答錯…', '#e5484d', head); toast(`${PL[i].name} 熬夜頭昏<small>知識挑戰直接答錯</small>`, 1800); await wait(900); return; }
-  const Q = nextQuiz(), order = [0, 1, 2, 3].sort(() => Math.random() - 0.5), streak = PL[i].streak || 0, x2 = PL[i].quizx2;
-  let right;
-  if (i === 0 && !auto) {
-    const ans = await ask('金融知識挑戰', `<div class="timer"><i></i></div><p class="qlv"><span style="background:${QLV[Q.lv || 1].col}">${'★'.repeat(Q.lv || 1)}<i style="opacity:.35;font-style:normal">${'★'.repeat(3 - (Q.lv || 1))}</i> ${QLV[Q.lv || 1].name}</span><span class="qtp">${Q.tp || "綜合"}</span></p><p class="qq">${Q.q}</p><p style="font-size:12.5px;color:#8a6b4a">${abOf(i) === 'robot' ? '<b style="color:#0ea5e9">運算核心：已刪去 2 個錯誤選項。</b>' : ''}20 秒內作答。答對得 $${QLV[Q.lv || 1].bonus} 加一張金融卡${streak ? `，連對第 ${streak + 1} 題再加 $${streak * 100}` : ''}。</p>`,
-      (abOf(i) === 'robot' ? order.filter(k => k === 0 || k === order.filter(z => z !== 0)[0]) : order).map((k, n) => ({ label: 'ABCD'[n] + '．' + Q.o[k], value: k })), { col: true, timeout: 20000, timeoutValue: -1, hd: 'q' });
-    right = ans === 0;
-    await ask(right ? '答對了！' : ans < 0 ? '時間到' : '差一點', `<p class="qq">${Q.q}</p><p>正確答案：<b style="color:#13a68d">${Q.o[0]}</b></p><div class="exp">${Q.e}</div>`, [{ label: '繼續', value: 1, cls: right ? 'ok' : 'pri' }], { hd: right ? 'q' : '' });
-  } else right = Math.random() < (abOf(i) === 'robot' ? 0.85 : aip().quiz);
-  sfx(right ? 'ok' : 'ng'); PL[i].quizx2 = false;
-  if (right) { const bonus = (QLV[Q.lv || 1].bonus + streak * 100) * (x2 ? 2 : 1); PL[i].cash += bonus; PL[i].qok = (PL[i].qok || 0) + 1; PL[i].streak = streak + 1; const k = drawCard(i); pop('+$' + bonus, '#13a68d', head); say(i, '答對！獲得 ' + CARD[k].name); if (i) toast(`${PL[i].name} 挑戰成功<small>+$${bonus} 和一張「${CARD[k].name}」</small>`); }
-  else { PL[i].streak = 0; say(i, '答錯了…'); if (i) toast(`${PL[i].name} 挑戰失敗<small>題目：${Q.q}</small>`, 1800); }
-}

@@ -1,4 +1,5 @@
 // 落點處理：角色停在一格之後發生的事
+import { quiz } from '../quiz/quiz';
 import { G } from '../core/game';
 import { PL } from '../core/state';
 import { abOf, luckyDraw } from '../characters/abilities';
@@ -99,7 +100,7 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
         if (bot) toast(`${p.name} 九折認購 ${c[0]} ${q} 股`);
       }
     }
-  } else if (t === 'quiz') await G.quiz(i, head);
+  } else if (t === 'quiz') await quiz(i, head);
   else if (t === 'spcard') {
     luckyDraw(i, 'atk', head);
     const k = drawCard(i, 'atk');

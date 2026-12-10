@@ -1,5 +1,6 @@
 // 回合流程：真人玩家準備、擲骰移動、落點與相遇、回合結束換人、收盤結算、遊戲結束
 // closeDay／gameOver／endTurn 會被其他片段包裝（走勢圖、商品、模擬模式、勝利動畫），所以彼此呼叫一律經由 G
+import { npcs } from '../npc/lifecycle';
 import { landOn } from './landing';
 import { aip } from '../ai/difficulty';
 import { fxSkip, quickRoll } from './roll-fx';
@@ -274,7 +275,7 @@ export async function turn(): Promise<void> {
     const tg = G.tileMeshes[nt];
     tween(200, k => (tg.position.y = 0.4 - Math.sin(k * Math.PI) * 0.08));
     G.where[i] = nt;
-    G.npcs.forEach(nn => {
+    npcs.forEach(nn => {
       if (nn.t === nt && !met.includes(nn)) met.push(nn);
     });
     PL.forEach((_, j) => {

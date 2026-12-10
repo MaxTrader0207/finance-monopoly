@@ -1,5 +1,6 @@
 // 電腦對手策略：擲骰前要做的事、特殊卡打誰、金融卡何時用、遙控骰子要擲幾點
 // 積極程度由難度設定 aip()（溫和／標準／積極）控制
+import { NPC_DEF, npcs } from '../npc/lifecycle';
 import { say } from '../ui/dialog';
 import { PL, ROSTER } from '../core/state';
 import { aip } from './difficulty';
@@ -181,8 +182,8 @@ export function tileScore(i: PlayerIndex, t: number): number {
   const tl = G.tiles[t],
     ty = tl.t;
   let s = 0;
-  const nn = G.npcs.find(n => n.t === t);
-  if (nn) s += G.NPC_DEF[nn.k].good ? 90 : -70;
+  const nn = npcs.find(n => n.t === t);
+  if (nn) s += NPC_DEF[nn.k].good ? 90 : -70;
   if (/^c\d/.test(ty)) {
     const id = +ty.slice(1),
       ch = chairOf[id];
