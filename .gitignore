@@ -3,3 +3,5 @@ dist/
 *.log
 .DS_Store
 __pycache__/
+vt_*.png
+victory_report.*
