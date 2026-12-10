@@ -3,6 +3,7 @@ import { BT, BTYPE, COMP, IND } from '../market/companies';
 import { hud, where } from '../characters/model';
 import { TNAME, tiles } from '../board/layout';
 import { quiz } from '../quiz/quiz';
+import { finq } from '../quiz/finq';
 import { G } from '../core/game';
 import { PL } from '../core/state';
 import { abOf, luckyDraw } from '../characters/abilities';
@@ -110,10 +111,11 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
         }
         give(i, id, q, unit);
         G.pop('+' + q + ' 股', '#3b82f6', head);
-        if (bot) toast(`${p.name} 九折認購 ${c[0]} ${q} 股`);
+        if (bot) toast(`${p.name} ${abOf(i) === 'trade' ? '8 折' : '9 折'}認購 ${c[0]} ${q} 股`);
       }
     }
   } else if (t === 'quiz') await quiz(i, head);
+  else if (t === 'fq') await finq(i, head);
   else if (t === 'spcard') {
     luckyDraw(i, 'atk', head);
     const k = drawCard(i, 'atk');

@@ -1,32 +1,34 @@
-// 地圖格局：19×16 棋盤，外環 66 格（33 個公司格）＋中間木橋捷徑 14 格＝80 格
+// 地圖格局：21×18 棋盤，外環 74 格（33 個公司格、8 個財經快問）＋中間木橋捷徑 16 格＝90 格
 import * as THREE from 'three';
 import type { Tile } from '../core/types';
 
 /** 棋盤寬、高（格）與每格大小 */
-export const W = 19,
-  H = 16,
+export const W = 21,
+  H = 18,
   S = 1.7;
 
-/** 外環 66 格（從起點順時針）；cN＝第 N 家公司（companies.json 的第 N 筆，每家公司正好一格） */
+/** 外環 74 格（從起點順時針）；cN＝第 N 家公司（companies.json 的第 N 筆，每家公司正好一格） */
 // prettier-ignore
 export const RING: string[] = [
-  'start','c0','c5','quiz','c2','c30','c20','c3','fate','news','c4','c21','spcard','c22','quiz','tax','c1','c6','jail',
-  'c7','news','c8','quiz','c23','card','fsc','c9','fate','c24','quiz','spcard','c10','park',
-  'hospital','c11','c16','card','c12','card','c13','fate','c26','news','c14','c32','c15','quiz','c27','c31','c25','news','police',
-  'c17','fate','c28','quiz','news','c18','spcard','card','c29','news','fate','c19','card','spcard'];
+  'start','c0','c5','quiz','c2','c30','c20','c3','fate','fq','news','c4','c21','fq','spcard','c22','quiz','tax','c1','c6','jail',
+  'c7','news','c8','quiz','c23','card','fq','fsc','c9','fate','c24','quiz','spcard','fq','c10','park','hospital',
+  'c11','c16','card','c12','fq','card','c13','fate','c26','news','c14','c32','c15','quiz','c27','fq','c31','c25','news','police',
+  'c17','fate','c28','quiz','news','fq','c18','spcard','card','c29','news','fate','fq','c19','card','spcard'];
 
-/** 中間木橋捷徑 14 格 */
+/** 中間木橋捷徑 16 格（長度必須是 H − 2） */
 export const SHORT: string[] = [
   'quiz',
   'fate',
   'card',
   'news',
+  'fq',
   'quiz',
   'spcard',
   'card',
   'fate',
   'quiz',
   'news',
+  'fq',
   'card',
   'spcard',
   'fate',
@@ -81,6 +83,7 @@ export const TCOL: Record<string, string> = {
   fsc: '#ff8f5a',
   park: '#7fd6ff',
   quiz: '#19c3a6',
+  fq: '#e03e6b',
   card: '#5b7cfa',
   spcard: '#3a3f58',
   police: '#2f6fe4',
@@ -96,6 +99,7 @@ export const TNAME: Record<string, string> = {
   fsc: '銀管會',
   park: '休市',
   quiz: '知識挑戰',
+  fq: '財經快問',
   card: '金融卡',
   spcard: '特殊卡',
   police: '警察局',

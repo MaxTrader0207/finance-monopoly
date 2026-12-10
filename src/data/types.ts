@@ -43,6 +43,15 @@ export interface QuizItem {
   options: [string, string, string, string];
   explain: string;
 }
+/** 財經快問：options 第一個是正確答案；good／bad 是答對加錢、答錯扣錢時的情境說明 */
+export interface FinqItem {
+  topic: string;
+  q: string;
+  options: [string, string, string, string];
+  explain: string;
+  good: string;
+  bad: string;
+}
 export type AbilityKey = 'salary' | 'divi' | 'trade' | 'lucky' | 'alien' | 'rich' | 'landlord' | 'robot';
 /** 角色：ab 為能力代號（規則寫在程式）；roll 為專屬擲骰動作編號 */
 export interface Character {

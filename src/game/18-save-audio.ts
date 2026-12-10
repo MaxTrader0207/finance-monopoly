@@ -3,16 +3,18 @@
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+// v4 以前（80 格地圖）的格子編號 → 現在 90 格地圖的編號（v0.12 擴大地圖、加入財經快問格）
+const MAP_V4 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 54, 55, 56, 57, 58, 59, 60, 61, 62, 64, 65, 66, 67, 68, 69, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 86, 87, 88, 89];
 function gameSnap() {
-  return { v: 4, t: Date.now(), cast: PL.map(p => p.cid), cfg: { ...CFG }, day, where: [...where], idx: [...indexHist], next: NEWS.indexOf(nextNews), qb: quizBagSnap(),
+  return { v: 5, t: Date.now(), cast: PL.map(p => p.cid), cfg: { ...CFG }, day, where: [...where], idx: [...indexHist], next: NEWS.indexOf(nextNews), qb: quizBagSnap(), fqb: finqBagSnap(),
     comp: COMP.map(c => [c[2], c[3]]), bt: [...BTYPE],
     pl: PL.map(p => ({ cash: p.cash, hold: { ...p.hold }, cost: { ...p.cost }, cards: [...p.cards], opts: [...p.opts], loan: p.loan, guard: p.guard, margin: p.margin, fixed: p.fixed, tour: p.tour, frozen: p.frozen, streak: p.streak || 0, dep: p.dep || 0, bet: p.bet || null, ...JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(PFRESH()).map(k => [k, p[k]])))) })), balloonDay };
 }
 function applySave(d) {
   setCast(d.cast || [0, 1, 2, 3]);
   setTimeout(() => PL.forEach((p, i) => { chars[i].visible = !p.out; }), 0);
-  day = d.day; d.where.forEach((w, i) => { if (!(d.v >= 3)) w = 0; where[i] = w; chars[i].position.copy(spot(i, w)); });
-  indexHist.length = 0; indexHist.push(...(d.idx[0] < 5000 ? d.idx.map(v => Math.round(v * INDEX_BASE / 1000)) : d.idx)); nextNews = NEWS[d.next] || pickNews(); quizBagRestore(d.qb);   // v3 以前的存檔沒有題目袋，讀檔後重新洗牌
+  day = d.day; d.where.forEach((w, i) => { if (!(d.v >= 3)) w = 0; else if (d.v < 5) w = MAP_V4[w] ?? 0; where[i] = w; chars[i].position.copy(spot(i, w)); });
+  indexHist.length = 0; indexHist.push(...(d.idx[0] < 5000 ? d.idx.map(v => Math.round(v * INDEX_BASE / 1000)) : d.idx)); nextNews = NEWS[d.next] || pickNews(); quizBagRestore(d.qb); finqBagRestore(d.fqb);   // v3 以前的存檔沒有題目袋，讀檔後重新洗牌
   d.comp.forEach(([a, b], k) => { COMP[k][2] = a; COMP[k][3] = b; });
   d.bt.forEach((t, k) => { if (BTYPE[k] !== t) { BTYPE[k] = t; placeBuilding(k); } });
   d.pl.forEach((sv, i) => Object.assign(PL[i], { dep: 0, bet: null }, PFRESH(), JSON.parse(JSON.stringify(sv))));

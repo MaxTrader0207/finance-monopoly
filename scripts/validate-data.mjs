@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const D = n => JSON.parse(fs.readFileSync(new URL(`../src/data/${n}.json`, import.meta.url), 'utf8'));
 const err = [], ok = (c, m) => { if (!c) err.push(m); };
 const color = s => typeof s === 'string' && /^#[0-9a-f]{3,8}$/i.test(s);
-const ind = D('industries'), bld = D('buildings'), comp = D('companies'), news = D('news'), cards = D('cards'), quiz = D('quiz'), chars = D('characters'), npcs = D('npcs'), camp = D('campaign');
+const ind = D('industries'), bld = D('buildings'), comp = D('companies'), news = D('news'), cards = D('cards'), quiz = D('quiz'), chars = D('characters'), npcs = D('npcs'), camp = D('campaign'), finq = D('finq');
 const IK = Object.keys(ind), BK = bld.map(b => b.k);
 for (const [k, v] of Object.entries(ind)) { ok(v.name, `產業 ${k} 缺名稱`); ok(color(v.color), `產業 ${k} 顏色格式錯誤`); }
 bld.forEach((b, i) => ok(b.k && b.name && b.rate > 0 && b.mul >= 0, `建築 #${i} 欄位不完整`));
@@ -22,6 +22,10 @@ const qs = new Set();
 quiz.forEach((q, i) => { const at = `題目 #${i + 1}「${String(q.q).slice(0, 18)}…」`;
   ok([1, 2, 3].includes(q.level), `${at} 難度需為 1~3`); ok(q.topic, `${at} 缺主題`); ok(Array.isArray(q.options) && q.options.length === 4, `${at} 需要 4 個選項`);
   ok(new Set(q.options).size === 4, `${at} 選項重複`); ok(q.explain, `${at} 缺解說`); ok(!qs.has(q.q), `${at} 題目重複`); qs.add(q.q); });
+const fqs = new Set();
+finq.forEach((q, i) => { const at = `財經快問 #${i + 1}「${String(q.q).slice(0, 18)}…」`;
+  ok(q.topic && q.explain && q.good && q.bad, `${at} 缺主題、解說或情境文字`); ok(Array.isArray(q.options) && q.options.length === 4 && new Set(q.options).size === 4, `${at} 需要 4 個不重複的選項`);
+  ok(!fqs.has(q.q), `${at} 題目重複`); fqs.add(q.q); });
 const AB = ['salary', 'divi', 'trade', 'lucky', 'alien', 'rich', 'landlord', 'robot'];
 chars.forEach((c, i) => { ok(AB.includes(c.ab), `角色「${c.name}」能力代號錯誤：${c.ab}（能力規則寫在程式中，新增能力要改程式）`);
   ok(c.lines?.length && c.chat?.length && c.taunt?.length, `角色「${c.name}」台詞不能是空的`); ok(Number.isInteger(c.roll) && c.roll >= 0 && c.roll < 8, `角色「${c.name}」擲骰動作編號需為 0~7`); });
@@ -30,6 +34,6 @@ const GOALS = ['networth', 'quiz', 'chairs', 'skyscraper', 'stockvalue', 'divers
 camp.forEach((l, i) => { const at = `關卡 ${i + 1}「${l.name}」`; ok(GOALS.includes(l.goal), `${at} 目標代號錯誤：${l.goal}`);
   ok(l.cid === null || (l.cid >= 0 && l.cid < chars.length), `${at} 角色編號錯誤`); ok(l.days >= 3 && l.days <= 40, `${at} 天數需在 3~40`);
   ok(['easy', 'normal', 'hard'].includes(l.ai), `${at} 電腦難度錯誤`); ok(l.target > 0, `${at} 目標數值需大於 0`); });
-const stat = `公司 ${comp.length}、新聞 ${news.length}、卡牌 ${Object.keys(cards).length}、題目 ${quiz.length}、角色 ${chars.length}、NPC ${Object.keys(npcs).length}、關卡 ${camp.length}`;
+const stat = `公司 ${comp.length}、新聞 ${news.length}、卡牌 ${Object.keys(cards).length}、題目 ${quiz.length}、財經快問 ${finq.length}、角色 ${chars.length}、NPC ${Object.keys(npcs).length}、關卡 ${camp.length}`;
 if (err.length) { console.error(`❌ 資料檢查發現 ${err.length} 個問題：\n- ` + err.join('\n- ')); process.exit(1); }
 console.log(`✅ 資料檢查通過（${stat}）`);

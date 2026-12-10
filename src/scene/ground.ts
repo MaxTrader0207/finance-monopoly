@@ -303,6 +303,17 @@ export function tileTex(t: string, comp: Company | null): THREE.CanvasTexture & 
       });
       x.restore();
       outline('金融卡', 128, 214, 44);
+    } else if (t === 'fq') {
+      x.beginPath();
+      x.arc(128, 100, 56, 0, Math.PI * 2);
+      x.fill();
+      x.lineWidth = 8;
+      x.strokeStyle = '#ffd23f';
+      x.stroke();
+      x.fillStyle = col;
+      x.font = F(70);
+      x.fillText('$?', 128, 104);
+      outline('財經快問', 128, 214, 40);
     } else if (t === 'spcard') {
       x.save();
       x.translate(128, 106);

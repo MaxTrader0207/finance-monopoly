@@ -197,7 +197,7 @@ export function tileScore(i: PlayerIndex, t: number): number {
     else s += 15;
   } else
     s +=
-      { quiz: 35, card: 30, spcard: 40, fate: 5, news: 0, park: 0, start: 20, jail: 0, tax: -35, fsc: -45, police: -100, hospital: -15 }[
+      { quiz: 35, fq: 10, card: 30, spcard: 40, fate: 5, news: 0, park: 0, start: 20, jail: 0, tax: -35, fsc: -45, police: -100, hospital: -15 }[
         ty
       ] || 0;
   return s;

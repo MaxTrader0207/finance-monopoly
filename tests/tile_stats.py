@@ -7,9 +7,11 @@ root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 lay = open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, 'src/board/layout.ts')).read()
 grab = lambda name: eval('[' + re.search(name + r": string\[\] = \[(.*?)\];", lay, re.S).group(1) + ']')
 RING, SHORT = grab('RING'), grab('SHORT')
+W, H = (int(re.search(k + r' = (\d+)', lay).group(1)) for k in ('W', 'H'))
+FORK = (W - 1) // 2; JOIN = W + H - 2 + (W - 1 - FORK)
 comp = json.load(open(os.path.join(root, 'src/data/companies.json')))
 IND = {'semi': '半導體', 'fin': '金融', 'energy': '能源', 'net': '網路'}
-TN = {'start': '起點', 'news': '新聞', 'fate': '命運', 'tax': '稅務局', 'fsc': '銀管會', 'park': '休市', 'quiz': '知識', 'card': '金融卡', 'spcard': '特殊卡', 'police': '警察局', 'hospital': '醫院', 'jail': '監獄'}
+TN = {'start': '起點', 'news': '新聞', 'fate': '命運', 'tax': '稅務局', 'fsc': '銀管會', 'park': '休市', 'quiz': '知識', 'fq': '財經快問', 'card': '金融卡', 'spcard': '特殊卡', 'police': '警察局', 'hospital': '醫院', 'jail': '監獄'}
 tiles = RING + SHORT
 land = defaultdict(int); toll = defaultdict(float); fork = defaultdict(int)
 for r in rows:
@@ -31,6 +33,6 @@ for k, n in IND.items():
     ids = [i for i, t in enumerate(tiles) if re.match(r'c\d', t) and comp[int(t[1:])]['industry'] == k]
     cids = [int(tiles[i][1:]) for i in ids]
     print(f"{n:<4} {len(ids):>6} {S.mean(land[i] for i in ids) / G:12.2f} {S.mean(toll[c] for c in cids) / G:14,.0f}")
-seg = {'外環 0–9（分岔前）': range(0, 10), '外環 10–41（會被捷徑跳過）': range(10, 42), '外環 42–65（接回後）': range(42, len(RING)), '木橋捷徑': range(len(RING), len(tiles))}
+seg = {f'外環 0–{FORK}（分岔前）': range(0, FORK + 1), f'外環 {FORK + 1}–{JOIN - 1}（會被捷徑跳過）': range(FORK + 1, JOIN), f'外環 {JOIN}–{len(RING) - 1}（接回後）': range(JOIN, len(RING)), '木橋捷徑': range(len(RING), len(tiles))}
 print('\n區段                       格數  每格每局被踩')
 for k, rg in seg.items(): print(f"{k:<24} {len(rg):>4} {S.mean(land[i] for i in rg) / G:10.2f}")

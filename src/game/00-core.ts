@@ -47,7 +47,7 @@ let endTurn = TurnModule.endTurn;
 const { CARD, CARD_KEYS, FIN_KEYS, ATK_KEYS, HAND_MAX, cardSvg, cardBg, cardTag, attack, pickCompany, bumpPrice, warp, sendTo, payMed, renderHand, cardMenu, START_WORTH, dealStart, drawCard, canAct, others, mostHeld, cardOk } = CardsModule;
 let useCard = CardsModule.useCard;
 const { AIP, aip, aiPre, TAUNT, taunt, atkScore, aiAttack, tileScore, bestDice, newsBias, aiFinCards } = AiModule;
-const { QuizLevel, Question, QUIZ, QLV, QB, pickLevel, nextQuiz, QuizBagSave, quizBagSnap, quizBagRestore, quiz } = QuizModule;
+const { FINQ, FQ_GOOD_P, FQ_BAD_P, FQ_MIN, FQ_MAX, FQB, nextFinq, finqBagSnap, finqBagRestore, finqOutcome, finq, QuizLevel, Question, QUIZ, QLV, QB, pickLevel, nextQuiz, QuizBagSave, quizBagSnap, quizBagRestore, quiz } = QuizModule;
 const { PL_LINES, plTalkAt, plTalk, NPC_DEF, NPC_LIFE, npcs, spawnNPC, removeNPC, renderNpcBar, npcHop, npcTick, makeNPC, drawNpcLabel, npcPos } = NpcModule;
 let npcMeet = NpcModule.npcMeet;
 // </modules>

@@ -19,7 +19,7 @@ async def main():
           const snap = __demo.snap(); return { asked, snap, bag: __t.quizBagSnap() }; })()""")
         snap, bag, asked = r['snap'], r['bag'], r['asked']
         n = sum(len(v) for v in bag.values())
-        check(snap.get('v') == 4 and 'qb' in snap and 'quizBag' not in snap, f"存檔版本 4，含題目袋（{n} 題未抽）")
+        check(snap.get('v') == 5 and 'qb' in snap and 'quizBag' not in snap, f"存檔版本 5，含題目袋（{n} 題未抽）")
         check(not (set(asked) & {q for v in bag.values() for q in v}), "已抽過的 25 題都不在題目袋裡")
         await pg.reload(); await pg.wait_for_function("!!window.__t", timeout=90000)
         fresh = await pg.evaluate("Object.values(__t.QB).reduce((s, v) => s + v.length, 0)")
