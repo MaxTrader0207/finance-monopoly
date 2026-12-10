@@ -20,7 +20,7 @@ import type { NpcOnBoard, PlayerIndex } from '../core/types';
 import { LOAN_RATE, MAINT, indexNow, mRatio, marginCall, buildVal, stockVal, worth } from '../market/economy';
 import { applyNews, effectText, pickNews } from '../market/news';
 import { CARD, HAND_MAX } from '../cards/catalog';
-import { fmt, toast, tween, wait } from '../core/util';
+import { SIM, fmt, toast, tween, wait } from '../core/util';
 import { CFG, MODES, goalOf } from '../market/goal';
 import { aiAttack, aiPre } from '../ai/strategy';
 import { next } from '../board/path';
@@ -269,6 +269,10 @@ export async function turn(): Promise<void> {
           : Math.random() < 0.5
             ? 'short'
             : 'ring';
+    if (SIM && where[i] === FORK) {
+      const fk: Record<string, number> = (window.__ST!.fork ||= {});
+      fk[route] = (fk[route] || 0) + 1;
+    }
     const nt = next(where[i], route),
       a = ch.position.clone(),
       b = spot(i, nt);

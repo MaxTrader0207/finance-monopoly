@@ -7,7 +7,12 @@ const ind = D('industries'), bld = D('buildings'), comp = D('companies'), news =
 const IK = Object.keys(ind), BK = bld.map(b => b.k);
 for (const [k, v] of Object.entries(ind)) { ok(v.name, `產業 ${k} 缺名稱`); ok(color(v.color), `產業 ${k} 顏色格式錯誤`); }
 bld.forEach((b, i) => ok(b.k && b.name && b.rate > 0 && b.mul >= 0, `建築 #${i} 欄位不完整`));
-ok(comp.length === 30, `公司數量應為 30（地圖有 30 個公司格），目前 ${comp.length}`);
+// 地圖上的公司格（src/board/layout.ts 的 RING）要和 companies.json 一一對應
+const lay = fs.readFileSync(new URL('../src/board/layout.ts', import.meta.url), 'utf8');
+const ringIds = [...(lay.match(/export const RING[^=]*=\s*\[([\s\S]*?)\];/)?.[1] ?? '').matchAll(/'c(\d+)'/g)].map(m => +m[1]);
+ok(ringIds.length === comp.length, `地圖有 ${ringIds.length} 個公司格，但 companies.json 有 ${comp.length} 家公司`);
+ok(new Set(ringIds).size === ringIds.length, '地圖上有公司格重複');
+ringIds.forEach(id => ok(id < comp.length, `地圖公司格 c${id} 在 companies.json 找不到`));
 const names = new Set();
 comp.forEach((c, i) => { ok(IK.includes(c.industry), `公司「${c.name}」產業代號錯誤：${c.industry}`); ok(BK.includes(c.building), `公司「${c.name}」建築代號錯誤：${c.building}`);
   ok(c.price > 0, `公司「${c.name}」股價需大於 0`); ok(!names.has(c.name), `公司名稱重複：${c.name}`); names.add(c.name); });

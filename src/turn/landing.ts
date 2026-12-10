@@ -25,6 +25,11 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
     tl = tiles[where[i]],
     t = tl.t,
     bot = i !== 0 || G.auto;
+  if (SIM) {
+    // 平衡統計：每格被踩次數
+    const land: Record<number, number> = (window.__ST!.land ||= {});
+    land[where[i]] = (land[where[i]] || 0) + 1;
+  }
   if (abOf(i) === 'alien' && (t === 'police' || t === 'tax' || t === 'fsc')) {
     G.pop('外星豁免!', '#8b5cf6', head);
     toast(`${p.name} 踩到${TNAME[t]}<small>外星人不受地球法律管轄，什麼事都沒發生～嗶嗶！</small>`, 2000);
@@ -49,7 +54,11 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
         held = 100 - floatOf(id);
       p.tollx2 = false;
       const lord = abOf(ch) === 'landlord' ? Math.round(fee * 0.3) : 0;
-      if (SIM) window.__ST!.toll += fee + lord;
+      if (SIM) {
+        window.__ST!.toll += fee + lord;
+        const tb: Record<number, number> = (window.__ST!.tollBy ||= {});
+        tb[id] = (tb[id] || 0) + fee + lord;
+      }
       p.cash -= fee + lord;
       PL.forEach((q, k) => {
         const share = held ? (half * (q.hold[id] || 0)) / held : 0;
@@ -78,7 +87,7 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
       if (bot)
         q =
           // 阿凱擅長撿便宜：8 折認購時電腦版的阿凱更積極出手
-          p.cash > (abOf(i) === 'trade' ? 1200 : 1800) && Math.random() < (abOf(i) === 'trade' ? 0.95 : 0.75)
+          p.cash > (abOf(i) === 'trade' ? 1500 : 1800) && Math.random() < (abOf(i) === 'trade' ? 0.85 : 0.75)
             ? Math.min(maxQ, ch == null || ch === i || (PL[ch].hold[id] || 0) - (p.hold[id] || 0) < 12 ? maxQ : 5)
             : 0;
       else {

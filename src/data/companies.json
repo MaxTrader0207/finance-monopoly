@@ -178,5 +178,23 @@
     "industry": "net",
     "price": 94,
     "building": "mall"
+  },
+  {
+    "name": "證券鷹",
+    "industry": "fin",
+    "price": 78.5,
+    "building": "office"
+  },
+  {
+    "name": "基金鹿",
+    "industry": "fin",
+    "price": 58.6,
+    "building": "shop"
+  },
+  {
+    "name": "金控龍",
+    "industry": "fin",
+    "price": 112.4,
+    "building": "mall"
   }
 ]

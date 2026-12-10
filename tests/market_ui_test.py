@@ -30,7 +30,8 @@ def main():
             id = pg.evaluate("window.__t.COMP.findIndex((c, id) => !(window.__t.PL[0].hold[id]) && 100 - window.__t.PL.reduce((s, p) => s + (p.hold[id] || 0), 0) >= 15)")
             pg.evaluate("void setTimeout(() => window.__t.openMarket(), 0)"); pg.wait_for_timeout(900)
             m = modal(pg); C['行情面板打開'] = bool(m and m['hd'] == '行情')
-            C['行情表列出 30 家公司'] = pg.evaluate("document.querySelectorAll('#modal [data-b]').length") == 30
+            NC = pg.evaluate("window.__t.COMP.length")
+            C[f'行情表列出全部 {NC} 家公司'] = pg.evaluate("document.querySelectorAll('#modal [data-b]').length") == NC
             s0 = state(pg, id)
             pg.evaluate(f"document.querySelector('#modal [data-b=\"{id}\"]').click()"); pg.wait_for_timeout(700)
             s1 = state(pg, id)
@@ -43,7 +44,7 @@ def main():
             pg.evaluate("(() => { const c = document.querySelector('#mgOn'); c.checked = true; c.dispatchEvent(new Event('change')); })()"); pg.wait_for_timeout(600)
             C['融資開關打勾'] = pg.evaluate("document.querySelector('#mgOn').checked")
             # 融資買進需要既有持股當擔保，先給一些持股
-            pg.evaluate(f"window.__t.PL[0].orders = 3; window.__t.PL[0].hold[{(id + 1) % 30}] = (window.__t.PL[0].hold[{(id + 1) % 30}] || 0) + 10")
+            pg.evaluate(f"window.__t.PL[0].orders = 3; window.__t.PL[0].hold[{(id + 1) % NC}] = (window.__t.PL[0].hold[{(id + 1) % NC}] || 0) + 10")
             pg.evaluate("document.querySelectorAll('#modal .mbtns button')[0].click()"); pg.wait_for_timeout(500)
             pg.evaluate("void setTimeout(() => window.__t.openMarket(), 0)"); pg.wait_for_timeout(900)
             s3 = state(pg, id)

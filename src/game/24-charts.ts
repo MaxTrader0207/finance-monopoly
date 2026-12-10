@@ -1,6 +1,6 @@
 // @ts-nocheck — 遊戲主程式片段：建置時依檔名順序串接成同一個模組（見 vite.config.ts），變數彼此共用。
 /* ===== 獨立模組 4-2：股價走勢圖 =====
-   每天收盤記錄 30 家公司的收盤價；行情頁顯示迷你走勢線，點公司名稱看詳細走勢圖 */
+   每天收盤記錄每家公司的收盤價；行情頁顯示迷你走勢線，點公司名稱看詳細走勢圖 */
 const PH = COMP.map(c => [c[2]]);   // PH[公司][第 n 天] = 收盤價（第 0 筆為開局價）
 function recordPrices() { COMP.forEach((c, id) => PH[id].push(c[2])); }
 { const _cd = closeDay; closeDay = async () => { await _cd(); recordPrices(); }; }

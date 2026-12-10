@@ -1,4 +1,4 @@
-// 地圖格局：19×16 棋盤，外環 66 格＋中間木橋捷徑 14 格＝80 格
+// 地圖格局：19×16 棋盤，外環 66 格（33 個公司格）＋中間木橋捷徑 14 格＝80 格
 import * as THREE from 'three';
 import type { Tile } from '../core/types';
 
@@ -7,12 +7,12 @@ export const W = 19,
   H = 16,
   S = 1.7;
 
-/** 外環 66 格（從起點順時針）；cN＝第 N 家公司 */
+/** 外環 66 格（從起點順時針）；cN＝第 N 家公司（companies.json 的第 N 筆，每家公司正好一格） */
 // prettier-ignore
 export const RING: string[] = [
-  'start','c0','c1','quiz','c2','card','c20','c3','fate','news','c4','c21','spcard','c22','quiz','tax','c5','c6','jail',
+  'start','c0','c5','quiz','c2','c30','c20','c3','fate','news','c4','c21','spcard','c22','quiz','tax','c1','c6','jail',
   'c7','news','c8','quiz','c23','card','fsc','c9','fate','c24','quiz','spcard','c10','park',
-  'hospital','c11','c25','quiz','c12','card','c13','fate','c26','news','c14','spcard','c15','quiz','c27','card','c16','news','police',
+  'hospital','c11','c16','card','c12','card','c13','fate','c26','news','c14','c32','c15','quiz','c27','c31','c25','news','police',
   'c17','fate','c28','quiz','news','c18','spcard','card','c29','news','fate','c19','card','spcard'];
 
 /** 中間木橋捷徑 14 格 */
