@@ -1,7 +1,8 @@
 // 回合流程：真人玩家準備、擲骰移動、落點與相遇、回合結束換人、收盤結算、遊戲結束
 // closeDay／gameOver／endTurn 會被其他片段包裝（走勢圖、商品、模擬模式、勝利動畫），所以彼此呼叫一律經由 G
 import { tileMeshes } from '../scene/ground';
-import { FORK } from '../board/layout';
+import { FORK, JOIN, RING, SHORT } from '../board/layout';
+import { coins } from '../scene/fx';
 import { chars, hud, spot, where } from '../characters/model';
 import { drawBoard, indexHist } from '../scene/landmarks';
 import { COMP } from '../market/companies';
@@ -25,6 +26,21 @@ import { CFG, MODES, goalOf } from '../market/goal';
 import { aiAttack, aiPre } from '../ai/strategy';
 import { next } from '../board/path';
 import { drawCard } from '../cards/rules';
+
+/** 環城巡禮：在岔路選外環、一路走到接回點（JOIN）可領的獎金＝基本獎金＋沿途每家「你有持股」的公司 */
+export const TOUR_BASE = 300,
+  TOUR_PER = 30;
+
+/** 外環上會被木橋跳過的公司（FORK 與 JOIN 之間） */
+export const TOUR_COMPS: number[] = RING.slice(FORK + 1, JOIN)
+  .filter(t => /^c\d/.test(t))
+  .map(t => +t.slice(1));
+
+/** 玩家 i 現在走完外環能領多少、沿途有幾家持股 */
+export function tourPay(i: PlayerIndex): { held: number; pay: number } {
+  const held = TOUR_COMPS.filter(id => (PL[i].hold[id] || 0) > 0).length;
+  return { held, pay: TOUR_BASE + held * TOUR_PER };
+}
 
 /** 收盤：套用新聞、結算選擇權／漲跌預測／定存／護盤／角色能力／融資利息／加密幣／放空／公債，檢查斷頭與欠款，抽下一則新聞 */
 
@@ -260,20 +276,23 @@ export async function turn(): Promise<void> {
         i === 0 && !G.auto
           ? await ask(
               '岔路',
-              '<p>要走哪一條路？</p><p>外環：公司格多，認購機會多，還會經過監獄、醫院和警察局。<br>中間木橋：知識挑戰、金融卡和特殊卡比較多。</p>',
+              `<p>要走哪一條路？</p><p><b>外環</b>（${JOIN - FORK} 格）：公司格多、認購機會多，也會經過稅務局、銀管會和醫院。走完到下排接回點可領 <b>環城巡禮獎金 $${tourPay(i).pay}</b>（基本 $${TOUR_BASE}＋沿途 ${tourPay(i).held} 家持股公司各 $${TOUR_PER}）。<br><b>中間木橋</b>（${SHORT.length + 1} 格）：路比較短，知識挑戰、金融卡和特殊卡比較多。</p>`,
               [
                 { label: '走外環', value: 'ring', cls: 'pri' },
                 { label: '走木橋', value: 'short' },
               ],
             )
-          : Math.random() < 0.5
+          : // 電腦：沿途持股越多越想走外環領巡禮獎金（基本 55%，每家持股 +4%，最多 85%）
+            Math.random() < Math.max(0.15, 0.45 - tourPay(i).held * 0.04)
             ? 'short'
             : 'ring';
+    if (where[i] === FORK) p.tour = route === 'ring';
     if (SIM && where[i] === FORK) {
       const fk: Record<string, number> = (window.__ST!.fork ||= {});
       fk[route] = (fk[route] || 0) + 1;
     }
-    const nt = next(where[i], route),
+    const from = where[i],
+      nt = next(from, route),
       a = ch.position.clone(),
       b = spot(i, nt);
     ch.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
@@ -293,6 +312,15 @@ export async function turn(): Promise<void> {
     PL.forEach((_, j) => {
       if (j !== i && !PL[j].out && where[j] === nt) metP.add(j);
     });
+    if (nt === JOIN && from === JOIN - 1 && p.tour) {
+      p.tour = false;
+      const { held, pay } = tourPay(i);
+      p.cash += pay;
+      coins(ch.position.clone().add(new THREE.Vector3(0, 0.8, 0)), true);
+      G.pop('+$' + pay, '#22b573', ch.position.clone().add(new THREE.Vector3(0, 1.6, 0)));
+      toast(`🏙 ${p.name} 完成環城巡禮<small>獎金 $${TOUR_BASE}${held ? `＋沿途 ${held} 家持股公司 $${held * TOUR_PER}` : ''}</small>`, 1800);
+      if (SIM) window.__ST!.tour = (window.__ST!.tour || 0) + 1;
+    }
     if (nt === 0) {
       if (p.nosalary) {
         p.nosalary = false;

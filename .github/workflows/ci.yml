@@ -34,6 +34,8 @@ jobs:
         run: python tests/quiz_npc_ui_test.py
       - name: 建築淨值測試
         run: python tests/building_worth_test.py
+      - name: 環城巡禮測試
+        run: python tests/tour_test.py
       - name: 存檔題目袋測試
         run: python tests/save_quiz_test.py
       - name: 效能機制測試

@@ -60,6 +60,8 @@ export interface Player {
   jail: number;
   hosp: number;
   slow: number;
+  /** 這次在岔路選了外環，走到接回點可領環城巡禮獎金 */
+  tour?: boolean;
   nocard: number;
   fut: number;
   futM: number;

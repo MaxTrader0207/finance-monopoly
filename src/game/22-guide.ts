@@ -40,7 +40,7 @@ const GUIDE = [
   { k: 'map', icon: '🗺', name: '地圖與格子', html: () => `<p class="gl1">80 格地圖：外環 66 格＋中間木橋 14 格。</p>
     <div class="gtiles">${[['start', '經過領薪水 $500'], ['quiz', '金融知識題，答對有獎金＋金融卡'], ['card', '抽一張金融卡'], ['spcard', '抽一張特殊卡'], ['news', '立刻發生突發新聞'], ['fate', '隨機好事或壞事'],
       ['tax', '繳現金的 8%'], ['fsc', '下回合不能交易、用卡'], ['police', '被送進監獄'], ['jail', '關 1 回合，可付 $500 保釋'], ['hospital', '付 $200 健檢，清除負面狀態'], ['park', '休息，沒事發生']].map(([t, d]) => `<div>${tile(t)}<small>${d}</small></div>`).join('')}</div>
-    ${step('岔', '岔路選擇', '外環公司多、可以買股；中間木橋答題和抽卡比較多，而且是捷徑。')}
+    ${step('岔', '岔路選擇', `外環公司多、可以買股，走到下排接回點可領「環城巡禮獎金」$${TOUR_BASE}，沿途每家有持股的公司再加 $${TOUR_PER}；中間木橋答題和抽卡比較多，而且是捷徑。`)}
     ${tip('被監獄、醫院困住時，有「律師團」卡就能擋下來。')}` },
   { k: 'npc', icon: '🧑‍🤝‍🧑', name: 'NPC', html: () => `<p class="gl1">場上同時會有 2 位 NPC 沿外環走，每位停留 2 分鐘就換人。</p>
     <div class="gnpc">${Object.values(NPC_DEF).map(d => `<div style="--c:${d.col}"><b>${d.emoji} ${d.name}</b>${d.good ? chip('好運', '#22b573') : chip('衰運', '#e5484d')}<br><small>${d.desc}</small></div>`).join('')}</div>

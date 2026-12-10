@@ -6,7 +6,7 @@ const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch 
 function gameSnap() {
   return { v: 4, t: Date.now(), cast: PL.map(p => p.cid), cfg: { ...CFG }, day, where: [...where], idx: [...indexHist], next: NEWS.indexOf(nextNews), qb: quizBagSnap(),
     comp: COMP.map(c => [c[2], c[3]]), bt: [...BTYPE],
-    pl: PL.map(p => ({ cash: p.cash, hold: { ...p.hold }, cost: { ...p.cost }, cards: [...p.cards], opts: [...p.opts], loan: p.loan, guard: p.guard, margin: p.margin, fixed: p.fixed, frozen: p.frozen, streak: p.streak || 0, dep: p.dep || 0, bet: p.bet || null, ...JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(PFRESH()).map(k => [k, p[k]])))) })), balloonDay };
+    pl: PL.map(p => ({ cash: p.cash, hold: { ...p.hold }, cost: { ...p.cost }, cards: [...p.cards], opts: [...p.opts], loan: p.loan, guard: p.guard, margin: p.margin, fixed: p.fixed, tour: p.tour, frozen: p.frozen, streak: p.streak || 0, dep: p.dep || 0, bet: p.bet || null, ...JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(PFRESH()).map(k => [k, p[k]])))) })), balloonDay };
 }
 function applySave(d) {
   setCast(d.cast || [0, 1, 2, 3]);
