@@ -23,11 +23,16 @@ for (const f of files) for (const n of asts[f].body) {
 // 被重新指派的頂層名稱（任何片段裡 name = ... 或 name++）
 const reassigned = new Set();
 const walkAll = (n, fn, parent, key) => { if (!n || typeof n.type !== 'string') return; fn(n, parent, key); for (const k of Object.keys(n)) { const v = n[k]; if (Array.isArray(v)) v.forEach(c => walkAll(c, fn, n, k)); else if (v && typeof v.type === 'string') walkAll(v, fn, n, k); } };
-for (const f of files) walkAll(asts[f], (n) => { if (n.type === 'AssignmentExpression' && n.left.type === 'Identifier') reassigned.add(n.left.name); if (n.type === 'UpdateExpression' && n.argument.type === 'Identifier') reassigned.add(n.argument.name); });
+const assignSites = {};   // 名稱 → 在哪些頂層敘述裡被重新指派
+for (const f of files) for (const st of asts[f].body) walkAll(st, (n) => { const nm = n.type === 'AssignmentExpression' && n.left.type === 'Identifier' ? n.left.name : n.type === 'UpdateExpression' && n.argument.type === 'Identifier' ? n.argument.name : null; if (nm) { reassigned.add(nm); (assignSites[nm] ||= new Set()).add(st); } });
 const owner = {}; for (const [file, names] of Object.entries(plan.files)) for (const nm of names) { if (!declNode[nm]) throw new Error('找不到宣告：' + nm); owner[nm] = file; }
+// 之前已經搬成模組的名稱（plan.known：{ 名稱: 檔案 }）：新模組直接 import，不經過 G
+const known = plan.known || {};
 // 頂層宣告節點若同時宣告多個名稱，必須都在同一個模組
 const nodeOwner = new Map();
 for (const nm of Object.keys(owner)) { const [, n] = declNode[nm]; const o = nodeOwner.get(n); if (o && o !== owner[nm]) throw new Error('同一行宣告被分到不同模組：' + nm); nodeOwner.set(n, owner[nm]); }
+// 只在自己模組裡被重新指派的名稱（例如 toast 的計時器）視為模組內部變數
+for (const nm of Object.keys(owner)) if (reassigned.has(nm) && [...assignSites[nm]].every(st => nodeOwner.get(st) === owner[nm])) reassigned.delete(nm);
 for (const [n, o] of nodeOwner) if (n.type === 'VariableDeclaration') for (const d of n.declarations) for (const nm of patNames(d.id)) if (owner[nm] !== o) throw new Error(`宣告 ${nm} 和同行其他名稱必須一起搬（${o}）`);
 
 // --- 範圍分析：找出每個 Identifier 是否被區域宣告遮蔽 ---
@@ -56,6 +61,7 @@ for (const [n, file] of nodeOwner) {
         let repl = null;
         if (owner[nm] === file && !reassigned.has(nm)) repl = null;                       // 同模組
         else if (owner[nm] && !reassigned.has(nm)) { importsOf[file][nm] = owner[nm]; repl = null; }   // 其他新模組
+        else if (known[nm] && !reassigned.has(nm)) { importsOf[file][nm] = known[nm]; repl = null; }    // 既有模組
         else { repl = 'G.' + nm; usedExt[file].add(nm); if (parent?.type === 'AssignmentExpression' && key === 'left' || parent?.type === 'UpdateExpression') needSet.add(nm); }
         if (repl) edits.push([node.start, node.end, shorthand ? `${nm}: ${repl}` : repl]);
       }
@@ -75,13 +81,18 @@ for (const [n, file] of nodeOwner) {
 }
 for (const [file, parts] of Object.entries(out)) {
   const imp = Object.entries(importsOf[file]).reduce((m, [nm, fl]) => ((m[fl] ||= []).push(nm), m), {});
-  const rel = fl => './' + fl.split('/').pop().replace(/\.ts$/, '');
-  const head = [`// 由 src/game/ 搬出的獨立模組；仍在串接片段裡的名稱透過 G（src/core/game.ts）存取`, usedExt[file].size ? `import { G } from '../core/game';` : '', ...Object.entries(imp).map(([fl, nms]) => `import { ${nms.sort().join(', ')} } from '${fl.split('/').slice(0, -1).join('/') === file.split('/').slice(0, -1).join('/') ? rel(fl) : '../' + fl.split('/').slice(-2).join('/').replace(/\.ts$/, '')}';`)].filter(Boolean);
+  const relPath = (from, to) => { const a = from.split('/').slice(0, -1), b = to.replace(/\.ts$/, '').split('/'); let k = 0; while (k < a.length && a[k] === b[k]) k++; const up = a.length - k; return (up ? '../'.repeat(up) : './') + b.slice(k).join('/'); };
+  const gPath = relPath(file, 'src/core/game.ts');
+  const head = [`// 由 src/game/ 搬出的獨立模組；仍在串接片段裡的名稱透過 G（src/core/game.ts）存取`, usedExt[file].size ? `import { G } from '${gPath}';` : '', ...Object.entries(imp).filter(([fl]) => fl !== file).map(([fl, nms]) => `import { ${nms.sort().join(', ')} } from '${relPath(file, fl)}';`)].filter(Boolean);
   fs.mkdirSync(ROOT + file.split('/').slice(0, -1).join('/'), { recursive: true });
   fs.writeFileSync(ROOT + file, head.join('\n') + '\n\n' + parts.join('\n\n') + '\n');
 }
 // 從片段中刪掉已搬走的宣告
-for (const [f, rs] of Object.entries(plan._remove)) { let s = texts[f]; rs.sort((a, b) => b[0] - a[0]).forEach(([a, b]) => { s = s.slice(0, a) + s.slice(b).replace(/^[ \t]*\n/, ''); }); fs.writeFileSync(DIR + f, s); }
+for (const [f, rs] of Object.entries(plan._remove)) {
+  // 同一行有多個宣告時範圍會重疊，先合併再刪除
+  rs.sort((a, b) => a[0] - b[0]); const merged = [];
+  for (const r of rs) { const last = merged[merged.length - 1]; if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else merged.push([...r]); }
+  let s = texts[f]; merged.reverse().forEach(([a, b]) => { s = s.slice(0, a) + s.slice(b).replace(/^[ \t]*\n/, ''); }); fs.writeFileSync(DIR + f, s); }
 const allExt = new Set(Object.values(usedExt).flatMap(s => [...s]));
 fs.writeFileSync('/tmp/extract-result.json', JSON.stringify({ external: [...allExt].sort(), setters: [...needSet].sort(), exported: Object.keys(owner), reassignedExported: Object.keys(owner).filter(n => reassigned.has(n)), byFile: Object.fromEntries(Object.entries(usedExt).map(([k, v]) => [k, [...v].sort()])) }, null, 1));
 console.log('外部名稱', allExt.size, '需要 setter', [...needSet], '被重新指派的匯出', Object.keys(owner).filter(n => reassigned.has(n)));

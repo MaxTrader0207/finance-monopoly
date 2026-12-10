@@ -4,74 +4,107 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { INDUSTRIES, BUILDINGS, COMPANIES, NEWS_DATA, CARDS, QUIZ_DATA, CHARACTERS, NPCS, CAMPAIGN } from '/src/data/index.ts';
+// <modules>
+import * as UtilModule from '/src/core/util.ts';
+import * as BoardModule from '/src/board/path.ts';
+import * as MarketModule from '/src/market/index.ts';
+import * as TurnModule from '/src/turn/index.ts';
 import * as CardsModule from '/src/cards/index.ts';
 import * as AiModule from '/src/ai/index.ts';
 import { bindGame } from '/src/core/game.ts';
-// 已搬成獨立模組的程式：在這裡取出成共用名稱，其餘片段照舊使用
-const { CARD, CARD_KEYS, FIN_KEYS, ATK_KEYS, HAND_MAX, cardSvg, cardBg, cardTag, START_WORTH, dealStart, drawCard, canAct, others, mostHeld, cardOk, attack, pickCompany, bumpPrice, warp, sendTo, payMed, renderHand, cardMenu } = CardsModule;
-let useCard = CardsModule.useCard;   // 模擬模式會包裝這個函式，所以用 let
+// 已搬成獨立模組的程式：取出成共用名稱，其餘片段照舊使用（會被其他片段包裝的函式用 let）
+const { fmt, SIM, simYield, tween, wait, READ_EXTRA, toastT, toast } = UtilModule;
+const { next } = BoardModule;
+const { CHAIR_MIN, FREE_MIN, FEE, TAX, feeOf, floatOf, stockVal, worth, LOAN_RATE, MAINT, LOAN_CAP, mRatio, loanRoom, marginCall, indexNow, chairOf, updateChair, give, sellShares, MODES, LENS, CFG, goalOf, goalText, openGoal, setupGame, NEWS, pickNews, effectText, applyNews } = MarketModule;
+let checkWin = MarketModule.checkWin;
+let renderGoal = MarketModule.renderGoal;
+let goalBody = MarketModule.goalBody;
+const { readyHuman, turn } = TurnModule;
+let closeDay = TurnModule.closeDay;
+let gameOver = TurnModule.gameOver;
+let endTurn = TurnModule.endTurn;
+const { CARD, CARD_KEYS, FIN_KEYS, ATK_KEYS, HAND_MAX, cardSvg, cardBg, cardTag, attack, pickCompany, bumpPrice, warp, sendTo, payMed, renderHand, cardMenu, START_WORTH, dealStart, drawCard, canAct, others, mostHeld, cardOk } = CardsModule;
+let useCard = CardsModule.useCard;
 const { aiPre, TAUNT, taunt, atkScore, aiAttack, tileScore, bestDice, newsBias, aiFinCards } = AiModule;
+// </modules>
 
 const $ = id => document.getElementById(id);
+// <bind>
 // 讓獨立模組透過 G 即時存取串接片段裡的共用變數與函式（見 src/core/game.ts）
 bindGame({
   get $() { return $; },
+  get AIP() { return AIP; },
   get BT() { return BT; },
   get BTYPE() { return BTYPE; },
-  get CHAIR_MIN() { return CHAIR_MIN; },
   get COMP() { return COMP; },
-  get FREE_MIN() { return FREE_MIN; },
+  get FORK() { return FORK; },
   get HOSP() { return HOSP; },
   get IND() { return IND; },
+  get INDEX_BASE() { return INDEX_BASE; },
+  get INIT() { return INIT; },
   get JAIL() { return JAIL; },
+  get JOIN() { return JOIN; },
+  get LS() { return LS; },
+  get MAXDAY() { return MAXDAY; },
   get NPC_DEF() { return NPC_DEF; },
   get NR() { return NR; },
   get PL() { return PL; },
   get ROSTER() { return ROSTER; },
+  get SET() { return SET; },
+  get SHORT() { return SHORT; },
+  get SPD() { return SPD; }, set SPD(v) { SPD = v; },
   get abOf() { return abOf; },
   get aiProd() { return aiProd; },
   get aip() { return aip; },
+  get aliveIdx() { return aliveIdx; },
   get ask() { return ask; },
-  get auto() { return auto; },
+  get auto() { return auto; }, set auto(v) { auto = v; },
   get balloonDay() { return balloonDay; },
+  get baseSpd() { return baseSpd; },
   get buildCost() { return buildCost; },
-  get busy() { return busy; },
-  get chairOf() { return chairOf; },
+  get busy() { return busy; }, set busy(v) { busy = v; },
   get chars() { return chars; },
+  get checkWin() { return checkWin; },
+  get closeDay() { return closeDay; },
   get compTex() { return compTex; },
-  get cur() { return cur; },
-  get day() { return day; },
+  get cur() { return cur; }, set cur(v) { cur = v; },
+  get day() { return day; }, set day(v) { day = v; },
   get drawBoard() { return drawBoard; },
-  get effectText() { return effectText; },
-  get feeOf() { return feeOf; },
-  get floatOf() { return floatOf; },
-  get fmt() { return fmt; },
+  get endTurn() { return endTurn; },
+  get flagOf() { return flagOf; },
   get follow() { return follow; }, set follow(v) { follow = v; },
-  get give() { return give; },
+  get fxSkip() { return fxSkip; },
+  get gameOver() { return gameOver; },
+  get gameSnap() { return gameSnap; },
+  get goalBody() { return goalBody; },
   get hud() { return hud; },
-  get loanRoom() { return loanRoom; },
-  get marketMood() { return marketMood; },
-  get next() { return next; },
-  get nextNews() { return nextNews; },
+  get indexHist() { return indexHist; },
+  get landOn() { return landOn; },
+  get logEv() { return logEv; },
+  get marketMood() { return marketMood; }, set marketMood(v) { marketMood = v; },
+  get nextNews() { return nextNews; }, set nextNews(v) { nextNews = v; },
+  get npcMeet() { return npcMeet; },
   get npcs() { return npcs; },
   get placeBuilding() { return placeBuilding; },
   get pop() { return pop; },
+  get preRollTalk() { return preRollTalk; },
+  get prodVal() { return prodVal; },
+  get quickRoll() { return quickRoll; },
+  get rollAnim() { return rollAnim; },
   get say() { return say; },
-  get sellShares() { return sellShares; },
+  get settleDebt() { return settleDebt; },
   get sfx() { return sfx; },
   get spot() { return spot; },
-  get stockVal() { return stockVal; },
+  get started() { return started; },
+  get tileMeshes() { return tileMeshes; },
   get tiles() { return tiles; },
-  get toast() { return toast; },
-  get tween() { return tween; },
-  get updateChair() { return updateChair; },
+  get trySave() { return trySave; },
   get useCard() { return useCard; },
   get useFacility() { return useFacility; },
-  get wait() { return wait; },
-  get waiting() { return waiting; },
+  get waiting() { return waiting; }, set waiting(v) { waiting = v; },
   get where() { return where; },
-  get worth() { return worth; }
 });
+// </bind>
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { $('err').style.display = 'flex'; throw e; }
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));

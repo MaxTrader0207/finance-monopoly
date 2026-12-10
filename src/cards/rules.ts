@@ -1,4 +1,5 @@
 // 卡牌規則：公平開局發牌、抽牌、能否使用卡片的檢查
+import { chairOf, stockVal, updateChair } from '../market/economy';
 import { G } from '../core/game';
 import type { CardKey, CompanyId, PlayerIndex } from '../core/types';
 import { ATK_KEYS, CARD, FIN_KEYS, HAND_MAX } from './catalog';
@@ -25,11 +26,11 @@ export function dealStart(): void {
       p.hold[id] = q;
       p.cost[id] = q * G.COMP[id][2];
     });
-    p.cash = Math.round(START_WORTH - G.stockVal(i));
+    p.cash = Math.round(START_WORTH - stockVal(i));
     const fin = FIN_KEYS.filter(k => !CARD[k].passive);
     p.cards = [0, 1].map(() => fin[Math.floor(Math.random() * fin.length)]).concat(ATK_KEYS[Math.floor(Math.random() * ATK_KEYS.length)]);
   });
-  G.COMP.forEach((_, id) => G.updateChair(id, true));
+  G.COMP.forEach((_, id) => updateChair(id, true));
 }
 
 /** 抽一張卡（手牌滿了就不加入，但仍回傳抽到的卡） */
@@ -84,7 +85,7 @@ export function cardOk(i: PlayerIndex, k: CardKey, t?: PlayerIndex | null): stri
   if ((k === 'discard' || k === 'copy') && !q.cards.length) return q.name + ' 手上沒有卡片。';
   if (k === 'copy' && p.cards.length >= HAND_MAX) return '你的手牌已滿。';
   if ((k === 'dumpstock' || k === 'crashind') && mostHeld(t) == null) return q.name + ' 沒有持股。';
-  if (k === 'demolish' && !G.COMP.some((_, id) => G.chairOf[id] === t && G.BTYPE[id] > 0))
+  if (k === 'demolish' && !G.COMP.some((_, id) => chairOf[id] === t && G.BTYPE[id] > 0))
     return q.name + ' 沒有可以拆的建築（要當董事長且不是店面）。';
   if (k === 'voidpos' && !(q.opts.length || q.shorts.length || q.crypto || q.bet)) return q.name + ' 沒有進行中的部位。';
   if (k === 'magnet' && G.where[t] === G.where[i]) return '你們已經在同一格了。';

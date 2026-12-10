@@ -1,5 +1,8 @@
 // 電腦對手策略：擲骰前要做的事、特殊卡打誰、金融卡何時用、遙控骰子要擲幾點
 // 積極程度由難度設定 G.aip()（溫和／標準／積極）控制
+import { next } from '../board/path';
+import { CHAIR_MIN, FREE_MIN, chairOf, feeOf, floatOf, give, loanRoom, stockVal, worth } from '../market/economy';
+import { fmt, toast, wait } from '../core/util';
 import { G } from '../core/game';
 import * as THREE from 'three';
 import type { CardKey, PlayerIndex } from '../core/types';
@@ -13,16 +16,16 @@ export async function aiPre(i: PlayerIndex): Promise<void> {
   if (p.frozen) return;
   if (Math.random() < 0.2 && p.cash > 1500) {
     await G.useFacility('gacha', i);
-    await G.wait(500);
+    await wait(500);
   }
   if (!p.bet && Math.random() < 0.3) {
     await G.useFacility('predict', i);
-    await G.wait(400);
+    await wait(400);
   }
   await G.useFacility('bank', i);
   if (G.balloonDay !== G.day && Math.random() < 0.15) {
     await G.useFacility('balloon', i);
-    await G.wait(500);
+    await wait(500);
   }
   await aiFinCards(i); // 金融卡：每回合最多 2 張，依局勢判斷
   // 特殊卡：手上有就積極出，每回合最多 2 張（保留 1 張留給「狹路相逢」時用）
@@ -34,26 +37,26 @@ export async function aiPre(i: PlayerIndex): Promise<void> {
   if (p.cash > 2500 && Math.random() < 0.55) {
     const near = Object.keys(p.hold)
       .map(Number)
-      .filter(id => G.chairOf[id] !== i && G.floatOf(id) >= 5 && p.hold[id] + 5 >= G.CHAIR_MIN - 5)
+      .filter(id => chairOf[id] !== i && floatOf(id) >= 5 && p.hold[id] + 5 >= CHAIR_MIN - 5)
       .sort((a, b) => p.hold[b] - p.hold[a]);
     const id = near.length ? near[0] : Math.floor(Math.random() * G.COMP.length);
-    const cost = G.COMP[id][2] * 5 * (1 + G.feeOf(p)),
+    const cost = G.COMP[id][2] * 5 * (1 + feeOf(p)),
       lo = Math.round(G.COMP[id][2] * 5 * 0.6);
-    if (G.floatOf(id) >= 5 && p.cash > cost + 1200) {
+    if (floatOf(id) >= 5 && p.cash > cost + 1200) {
       p.cash -= cost;
-      G.give(i, id, 5, G.COMP[id][2]);
-    } else if (G.floatOf(id) >= 5 && near.length && p.cash > cost - lo + 300 && G.loanRoom(i) >= lo && Math.random() < G.aip().lev) {
+      give(i, id, 5, G.COMP[id][2]);
+    } else if (floatOf(id) >= 5 && near.length && p.cash > cost - lo + 300 && loanRoom(i) >= lo && Math.random() < G.aip().lev) {
       p.loan += lo;
       p.cash -= cost - lo;
-      G.give(i, id, 5, G.COMP[id][2]);
-      G.toast(`${p.name} 融資買進 ${G.COMP[id][0]} 5 股<small>借款 $${G.fmt(lo)}，目前借款 $${G.fmt(p.loan)}</small>`, 1600);
+      give(i, id, 5, G.COMP[id][2]);
+      toast(`${p.name} 融資買進 ${G.COMP[id][0]} 5 股<small>借款 $${fmt(lo)}，目前借款 $${fmt(p.loan)}</small>`, 1600);
     }
   }
   G.aiProd(i);
   // 電腦也會在行情頁擴建自己當董事長的公司
   if (Math.random() < G.aip().build) {
     const mine = G.COMP.map((_, k) => k)
-      .filter(k => G.chairOf[k] === i && G.BTYPE[k] < 3)
+      .filter(k => chairOf[k] === i && G.BTYPE[k] < 3)
       .sort((a, b) => G.COMP[b][2] - G.COMP[a][2]);
     for (const id of mine) {
       const ups = [3, 2, 1].filter(u => u > G.BTYPE[id] && p.cash - G.buildCost(id, u) > 1200);
@@ -64,7 +67,7 @@ export async function aiPre(i: PlayerIndex): Promise<void> {
         G.BTYPE[id] = u;
         G.placeBuilding(id, true);
         G.compTex[id].userData.redraw && G.compTex[id].userData.redraw();
-        G.toast(`${p.name} 把 ${G.COMP[id][0]} 改建成${G.BT[u].name}<small>租金變成 股價 × ${G.BT[u].rate}</small>`, 1800);
+        toast(`${p.name} 把 ${G.COMP[id][0]} 改建成${G.BT[u].name}<small>租金變成 股價 × ${G.BT[u].rate}</small>`, 1800);
         break;
       }
     }
@@ -73,7 +76,7 @@ export async function aiPre(i: PlayerIndex): Promise<void> {
     const v = p.loan;
     p.cash -= v;
     p.loan = 0;
-    G.toast(`${p.name} 還清融資 $${G.fmt(v)}`);
+    toast(`${p.name} 還清融資 $${fmt(v)}`);
   }
 }
 
@@ -96,8 +99,8 @@ export const taunt = (i: PlayerIndex): void => {
 export function atkScore(i: PlayerIndex, k: CardKey, t: PlayerIndex): number {
   if (cardOk(i, k, t)) return -1;
   const q = G.PL[t],
-    lead = G.PL.map((_, j) => G.worth(j)).sort((a, b) => b - a)[0];
-  let s = 10 + (G.worth(t) / Math.max(1, lead)) * 20;
+    lead = G.PL.map((_, j) => worth(j)).sort((a, b) => b - a)[0];
+  let s = 10 + (worth(t) / Math.max(1, lead)) * 20;
   if (t === 0) s += G.aip().bias; // 偏好打領先者；積極難度特別愛找真人玩家麻煩
   if (q.cards.includes('shield')) s -= 25;
   if (k === 'audit') s += q.cash / 200;
@@ -160,11 +163,11 @@ export async function aiAttack(i: PlayerIndex, onlyT?: PlayerIndex | null, why?:
   if (!best) return false;
   const B = best;
   G.follow = G.chars[B.t];
-  if (why) G.toast(`${why}<small>${p.name} 對 ${G.PL[B.t].name} 出手！</small>`, 1500);
+  if (why) toast(`${why}<small>${p.name} 對 ${G.PL[B.t].name} 出手！</small>`, 1500);
   taunt(i);
-  await G.wait(why ? 800 : 400);
+  await wait(why ? 800 : 400);
   await G.useCard(i, B.n, B.t);
-  await G.wait(500);
+  await wait(500);
   G.follow = G.chars[G.cur];
   return true;
 }
@@ -179,9 +182,9 @@ export function tileScore(i: PlayerIndex, t: number): number {
   if (nn) s += G.NPC_DEF[nn.k].good ? 90 : -70;
   if (/^c\d/.test(ty)) {
     const id = +ty.slice(1),
-      ch = G.chairOf[id];
+      ch = chairOf[id];
     if (ch === i) s += 40;
-    else if (ch != null && (G.PL[i].hold[id] || 0) < G.FREE_MIN) s -= (G.COMP[id][2] * G.BT[G.BTYPE[id]].rate) / 20;
+    else if (ch != null && (G.PL[i].hold[id] || 0) < FREE_MIN) s -= (G.COMP[id][2] * G.BT[G.BTYPE[id]].rate) / 20;
     else s += 15;
   } else
     s +=
@@ -197,7 +200,7 @@ export function bestDice(i: PlayerIndex): { n: number; sc: number } {
     best = 4,
     bs = -1e9;
   for (let n = 1; n <= 6; n++) {
-    t = G.next(t, 'ring');
+    t = next(t, 'ring');
     const sc = tileScore(i, t);
     if (sc > bs) {
       bs = sc;
@@ -229,8 +232,8 @@ export async function aiFinCards(i: PlayerIndex): Promise<void> {
       if (k === 'put') return p.cash > 700 && (knows ? newsBias() < 0 : G.marketMood === 'bear' || Math.random() < 0.3);
       if (k === 'crypto') return p.cash > 2200 && Math.random() < 0.6;
       if (k === 'bond') return p.cash > 1800;
-      if (k === 'guard') return G.stockVal(i) > 1500;
-      if (k === 'dividend') return G.stockVal(i) > 1200;
+      if (k === 'guard') return stockVal(i) > 1500;
+      if (k === 'dividend') return stockVal(i) > 1200;
       if (k === 'margin') return p.cash > 1200;
       if (k === 'short') return Math.random() < 0.5;
       return true;
@@ -243,14 +246,14 @@ export async function aiFinCards(i: PlayerIndex): Promise<void> {
       p.cards.splice(n, 1);
       p.fixed = b.n;
       G.say(i, '遙控骰子！');
-      G.toast(`${p.name} 使用金融卡<small>遙控骰子：指定擲出 ${b.n} 點</small>`);
+      toast(`${p.name} 使用金融卡<small>遙控骰子：指定擲出 ${b.n} 點</small>`);
       G.hud();
     } else {
       await G.useCard(i, n);
-      G.toast(`${p.name} 使用金融卡<small>${CARD[k].name}</small>`);
+      toast(`${p.name} 使用金融卡<small>${CARD[k].name}</small>`);
       if (k === 'insider') knows = true;
     }
     used++;
-    await G.wait(600);
+    await wait(600);
   }
 }
