@@ -4,7 +4,7 @@
 // 每個屬性都是 getter，永遠取到最新值，包含被其他片段包裝過的函式（例如收盤 closeDay 會被走勢圖、商品、模擬模式包裝）。
 // 這裡的成員清單應與 tools/link-modules.mjs 印出的「仍經由 G 取得」一致。
 import type * as THREE from 'three';
-import type { Building, Company, CompanyId, News, NpcOnBoard, PlayerIndex, Tile } from './types';
+import type { CompanyId, News, NpcOnBoard, PlayerIndex } from './types';
 
 /** 角色模型：Three.js 群組，userData 放手臂、動作狀態等 */
 export type CharModel = THREE.Group & { userData: Record<string, any> };
@@ -12,59 +12,6 @@ export type CharModel = THREE.Group & { userData: Record<string, any> };
 export type GameOverKind = string;
 
 export interface Game {
-  // ---- 盤面與資料 ----
-  readonly COMP: Company[];
-  /** 開局股價（算大盤指數用） */
-  readonly INIT: number[];
-  readonly IND: Record<string, [color: string, name: string]>;
-  readonly BT: Building[];
-  /** 每家公司目前的建築等級（BT 的索引） */
-  readonly BTYPE: number[];
-  readonly tiles: Tile[];
-  /** 外環格數、捷徑分岔格、捷徑匯合格、捷徑格清單 */
-  readonly NR: number;
-  readonly FORK: number;
-  readonly JOIN: number;
-  readonly SHORT: string[];
-  readonly JAIL: number;
-  readonly HOSP: number;
-  /** 每位玩家所在的格子 */
-  readonly where: number[];
-  readonly chars: CharModel[];
-  readonly compTex: (THREE.Texture & { userData: { redraw: () => void } })[];
-  /** 每家公司的董事長旗子 */
-  readonly flagOf: { pole: THREE.Object3D; f: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> }[];
-  /** 格子的 3D 物件（落點閃光用） */
-  readonly tileMeshes: THREE.Mesh[];
-  /** 大盤指數：基準點與每日歷史 */
-  readonly INDEX_BASE: number;
-  readonly indexHist: number[];
-  /** 格子種類的中文名稱 */
-  readonly TNAME: Record<string, string>;
-  // ---- 3D 場景 ----
-  readonly renderer: THREE.WebGLRenderer;
-  /** 主光源（太陽，負責陰影） */
-  readonly sun: THREE.DirectionalLight;
-  readonly birds: THREE.Object3D[];
-  /** 島上行人（含狗與牽繩） */
-  readonly walkers: { g: THREE.Object3D; dog?: THREE.Object3D; lead?: THREE.Object3D }[];
-  /** 骰子模型與各點數朝上的旋轉角度 */
-  readonly die: THREE.Mesh;
-  readonly UP: Record<number, [number, number, number]>;
-  readonly scene: THREE.Scene;
-  /** 格子表面高度、格子座標轉世界座標 */
-  readonly TOPY: number;
-  wp(x: number, y: number): THREE.Vector3;
-  /** 材質小工具：顏色＋其他參數 */
-  M(c: THREE.ColorRepresentation, o?: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial;
-  /** 皮膚色 */
-  readonly SKIN: string;
-  /** 畫文字的招牌貼圖 */
-  facadeTex(txt: string, bg: string, fg: string, w?: number, h?: number): THREE.Texture;
-  /** 讓群組裡所有網格產生與接收陰影 */
-  shadeAll(g: THREE.Object3D): void;
-  /** 3D 文字標籤的螢幕尺寸上限（px） */
-  capSp<T extends THREE.Sprite>(sp: T, px: number): T;
   /** 玩家設定（音樂、音效、速度、鏡頭、畫質…） */
   readonly SET: { music: boolean; vol: number; sfx: boolean; speed: string; cam: boolean; shuffle: boolean; aiFast: boolean; gfx: string };
   /** 本機儲存（localStorage 包裝） */
@@ -125,11 +72,14 @@ export interface Game {
   // ---- 畫面與互動 ----
   $(id: string): HTMLElement;
   pop(text: string, col: string, at: THREE.Vector3): void;
-  hud(c?: PlayerIndex): void;
   sfx(k: string): void;
-  spot(i: PlayerIndex, t: number): THREE.Vector3;
-  drawBoard(): void;
-  placeBuilding(id: CompanyId, fx?: boolean): void;
+  // ---- 還在串接片段裡的畫面函式 ----
+  /** 目標列（會被關卡模式包裝） */
+  renderGoal(): void;
+  /** 玩家資產視窗 */
+  openPlayer(i?: PlayerIndex): Promise<unknown>;
+  /** 樂園設施現在能不能用（每回合限用一次等） */
+  facReady(k: string): boolean;
 }
 
 export let G: Game;

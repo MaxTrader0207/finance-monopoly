@@ -149,10 +149,7 @@ export function makeNPC(k: string): THREE.Group {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5), M('#8b5a2b'));
     pole.position.y = 0.2;
     prop.add(pole);
-    const sg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, 0.24, 0.03),
-      M('#ffffff', { map: facadeTex('▼', '#16a34a', '#ffffff', 64, 64) }),
-    );
+    const sg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.03), M('#ffffff', { map: facadeTex('▼', '#16a34a', '#ffffff', 64, 64) }));
     sg.position.y = 0.5;
     prop.add(sg);
   } else if (k === 'bull') {
@@ -169,10 +166,7 @@ export function makeNPC(k: string): THREE.Group {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5), M('#8b5a2b'));
     pole.position.y = 0.2;
     prop.add(pole);
-    const sg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, 0.24, 0.03),
-      M('#ffffff', { map: facadeTex('▲', '#e5484d', '#ffffff', 64, 64) }),
-    );
+    const sg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.03), M('#ffffff', { map: facadeTex('▲', '#e5484d', '#ffffff', 64, 64) }));
     sg.position.y = 0.5;
     prop.add(sg);
   }
@@ -210,7 +204,7 @@ export function drawNpcLabel(n: NpcOnBoard, sec: number): void {
     txt = `${NPC_DEF[n.k].emoji} ${NPC_DEF[n.k].name} ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   if (L.last === txt) return;
   L.last = txt;
-  const x: CanvasRenderingContext2D = L.cv.getContext('2d');
+  const x: CanvasRenderingContext2D = L.cv.getContext('2d')!;
   x.clearRect(0, 0, 256, 72);
   x.fillStyle = NPC_DEF[n.k].col;
   x.beginPath();

@@ -1,11 +1,17 @@
-// 由 src/game/ 搬出的獨立模組；仍在串接片段裡的名稱透過 G（src/core/game.ts）存取
+// 3D 場景基礎：渲染器、場景（天空漸層、霧）、鏡頭與滑鼠控制、燈光，以及建模用的小工具
+// 載入時就會建立渲染器與場景（不支援 WebGL 時顯示錯誤畫面）
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export let renderer;
+export let renderer: THREE.WebGLRenderer;
 
-try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { document.getElementById('err')!.style.display = 'flex'; throw e; }
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (e) {
+  document.getElementById('err')!.style.display = 'flex';
+  throw e;
+}
 
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 
@@ -21,9 +27,21 @@ document.body.prepend(renderer.domElement);
 
 export const scene = new THREE.Scene();
 
-{ const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, '#3fa4ef'); g.addColorStop(0.55, '#9fd8ff'); g.addColorStop(1, '#e6f6ff'); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t; }
+{
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 256;
+  const x = c.getContext('2d')!;
+  const g = x.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#3fa4ef');
+  g.addColorStop(0.55, '#9fd8ff');
+  g.addColorStop(1, '#e6f6ff');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  scene.background = t;
+}
 
 scene.fog = new THREE.Fog('#d9f0ff', 40, 115);
 
@@ -67,36 +85,149 @@ fill.position.set(8, 6, -6);
 
 scene.add(fill);
 
-export const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.7 }, o));
+/** 材質小工具：顏色＋其他參數（預設粗糙度 0.7） */
+export const M = (c: THREE.ColorRepresentation, o: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.7 }, o));
 
-export const add = (mesh, x, y, z, parent = scene) => { mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); return mesh; };
+/** 放到 (x, y, z) 並開啟陰影，加進 parent（預設整個場景） */
+export const add = <T extends THREE.Object3D>(mesh: T, x: number, y: number, z: number, parent: THREE.Object3D = scene): T => {
+  mesh.position.set(x, y, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+};
 
-export const BLOBTEX = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 4, 64, 64, 62);
-  g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.6, 'rgba(0,0,0,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+export const BLOBTEX = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d')!;
+  const g = x.createRadialGradient(64, 64, 4, 64, 64, 62);
+  g.addColorStop(0, 'rgba(0,0,0,0.55)');
+  g.addColorStop(0.6, 'rgba(0,0,0,0.22)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+})();
 
-export function blob(r, y = 0.01, op = 1) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: BLOBTEX, transparent: true, depthWrite: false, opacity: op })); m.rotation.x = -Math.PI/2; m.position.y = y; m.renderOrder = 1; return m; }
-
-export function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; }
-
-export function BRICK() { return canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#e8dcc4'; x.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let c = -1; c < 4; c++) { x.fillStyle = ['#c9a77c', '#bf9a6c', '#d1b38a'][(r + c + 9) % 3]; x.fillRect(c * 36 + (r % 2) * 18 + 2, r * 16 + 2, 32, 12); } }, 3, 2); }
-
-export let seed = 7;
-
-export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
-export const matKey = m => [m.type, m.color && m.color.getHexString(), m.map && m.map.uuid, m.emissiveMap && m.emissiveMap.uuid, m.roughness, m.metalness, m.emissive && m.emissive.getHexString(), m.emissiveIntensity, m.transparent, m.opacity, m.side, m.clearcoat].join('|');
-
-// 把群組內同材質的零件合併成一個網格（保留 keep 裡會動的零件）
-export function mergeLocal(g, keep = new Set()) {
-  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), groups = new Map(), victims = [];
-  const kept = o => { for (let q = o; q && q !== g; q = q.parent) if (keep.has(q)) return true; return false; };
-  g.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || kept(o) || !o.visible) return;
-    if (Object.keys(o.geometry.attributes).sort().join() !== 'normal,position,uv') return;
-    const k = matKey(o.material) + '|' + o.castShadow + '|' + o.receiveShadow; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
-  groups.forEach(list => { if (list.length < 2) return;
-    const mg = mergeGeometries(list.map(o => { const ge = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); ge.clearGroups(); ge.applyMatrix4(inv.clone().multiply(o.matrixWorld)); return ge; }), false);
-    if (!mg) return; const m = new THREE.Mesh(mg, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; g.add(m); victims.push(...list); });
-  victims.forEach(o => o.parent && o.parent.remove(o)); return g;
+/** 地上的圓形假陰影（半徑 r） */
+export function blob(r: number, y = 0.01, op = 1): THREE.Mesh {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(r * 2, r * 2),
+    new THREE.MeshBasicMaterial({ map: BLOBTEX, transparent: true, depthWrite: false, opacity: op }),
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = y;
+  m.renderOrder = 1;
+  return m;
 }
 
-export const shadeAll = g => g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+/** 用畫布畫一張貼圖（draw 在 w×h 畫布上作畫），可設定重複次數 */
+export function canvasTex(
+  w: number,
+  h: number,
+  draw: (x: CanvasRenderingContext2D, w: number, h: number) => void,
+  rx = 1,
+  ry = 1,
+): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d')!, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  t.anisotropy = 8;
+  return t;
+}
+
+/** 磚牆貼圖 */
+export function BRICK(): THREE.CanvasTexture {
+  return canvasTex(
+    128,
+    64,
+    (x, w, h) => {
+      x.fillStyle = '#e8dcc4';
+      x.fillRect(0, 0, w, h);
+      for (let r = 0; r < 4; r++)
+        for (let c = -1; c < 4; c++) {
+          x.fillStyle = ['#c9a77c', '#bf9a6c', '#d1b38a'][(r + c + 9) % 3];
+          x.fillRect(c * 36 + (r % 2) * 18 + 2, r * 16 + 2, 32, 12);
+        }
+    },
+    3,
+    2,
+  );
+}
+
+/** 固定種子的亂數（裝飾物擺放用，每次開局都一樣） */
+export let seed = 7;
+
+export const rnd = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+/** 材質的比對鍵（相同鍵的零件可以合併） */
+export const matKey = (m: any): string =>
+  [
+    m.type,
+    m.color && m.color.getHexString(),
+    m.map && m.map.uuid,
+    m.emissiveMap && m.emissiveMap.uuid,
+    m.roughness,
+    m.metalness,
+    m.emissive && m.emissive.getHexString(),
+    m.emissiveIntensity,
+    m.transparent,
+    m.opacity,
+    m.side,
+    m.clearcoat,
+  ].join('|');
+
+// 把群組內同材質的零件合併成一個網格（保留 keep 裡會動的零件）
+export function mergeLocal<T extends THREE.Object3D>(g: T, keep: Set<THREE.Object3D> = new Set()): T {
+  g.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert(),
+    groups = new Map<string, THREE.Mesh[]>(),
+    victims: THREE.Mesh[] = [];
+  const kept = (o: THREE.Object3D) => {
+    for (let q: THREE.Object3D | null = o; q && q !== g; q = q.parent) if (keep.has(q)) return true;
+    return false;
+  };
+  g.traverse(obj => {
+    const o = obj as THREE.Mesh;
+    if (!o.isMesh || Array.isArray(o.material) || kept(o) || !o.visible) return;
+    if (Object.keys(o.geometry.attributes).sort().join() !== 'normal,position,uv') return;
+    const k = matKey(o.material) + '|' + o.castShadow + '|' + o.receiveShadow;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k)!.push(o);
+  });
+  groups.forEach(list => {
+    if (list.length < 2) return;
+    const mg = mergeGeometries(
+      list.map(o => {
+        const ge = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        ge.clearGroups();
+        ge.applyMatrix4(inv.clone().multiply(o.matrixWorld));
+        return ge;
+      }),
+      false,
+    );
+    if (!mg) return;
+    const m = new THREE.Mesh(mg, list[0].material);
+    m.castShadow = list[0].castShadow;
+    m.receiveShadow = list[0].receiveShadow;
+    g.add(m);
+    victims.push(...list);
+  });
+  victims.forEach(o => o.parent && o.parent.remove(o));
+  return g;
+}
+
+/** 讓群組裡所有網格產生與接收陰影 */
+export const shadeAll = (g: THREE.Object3D): void =>
+  g.traverse(o => {
+    if ((o as THREE.Mesh).isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });

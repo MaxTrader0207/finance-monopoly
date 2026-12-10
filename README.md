@@ -26,13 +26,14 @@ src/data/*.json         ★ 遊戲內容資料（改這裡就能加內容）
 src/data/types.ts       資料格式的型別定義
 src/data/index.ts       讀入 JSON 並套上型別
 src/core/               共用型別（types.ts）、玩家與角色庫（state.ts）、共用狀態存取點 G（game.ts）、小工具（util.ts）
-src/board/              ★ 地圖路徑（外環與捷徑）
+src/board/              ★ 地圖格局（80 格、座標換算）與走法（外環與捷徑）
 src/market/             ★ 股市：持股、董事長、融資（economy）、收盤新聞（news）、破關條件（goal）、行情面板（panel）
 src/turn/               ★ 回合流程：擲骰移動、落點處理、破產、擲骰動作、回合結束、收盤結算、遊戲結束
-src/characters/         ★ 角色能力、角色選擇畫面
+src/characters/         ★ 角色模型與玩家資訊列、角色能力、角色選擇畫面
 src/ui/                 ★ 彈窗、事件紀錄、畫質設定
 src/quiz/               ★ 知識挑戰：分難度抽題、答題畫面、獎勵
 src/npc/                ★ 五位 NPC：模型、登場與離場、相遇效果、玩家閒聊
+src/scene/              ★ 3D 場景：渲染器與燈光、地面與格子、建築、地標、金融樂園、行人與遊船、骰子與浮動文字
 src/cards/              ★ 卡牌模組
 src/ai/                 ★ 電腦對手模組
 src/game/NN-*.ts        其餘遊戲主程式（依檔名順序串接執行，逐步搬成模組中）
@@ -49,12 +50,10 @@ legacy/                 重構前的單檔版本（對照用）
 
 | 檔案 | 內容 |
 |---|---|
-| 00-core | 3D 場景、燈光、共用工具 |
-| 01-board | 80 格地圖、公司與產業設定 |
+| 00-core | 匯入所有模組（自動產生）、`bindGame`、`$` |
 | 02-roster | 補齊玩家初始欄位（角色庫與玩家陣列已搬到 `src/core/state.ts`） |
-| 03～07 | 地面運河、建築、世界地標、中央金融樂園、島上行人 |
-| 08-characters | Q 版角色模型與頭像 |
-| 09-dice-camera | 骰子、浮動文字、鏡頭跟隨 |
+| 06-park | 樂園狀態變數 `marketMood`、`balloonDay`（樂園模型已搬到 `src/scene/park.ts`） |
+| 09-dice-camera | 鏡頭跟隨對象 `follow`（骰子與浮動文字已搬到 `src/scene/fx.ts`） |
 | 10-rules-market | 回合狀態變數（cur、day、busy…）、開局持股、第一則新聞（規則已搬到 `src/market/`） |
 | 11-cards | 開局示範手牌（卡牌邏輯已搬到 `src/cards/`） |
 | 12-quiz | 舊存檔相容用的題目袋（知識挑戰已搬到 `src/quiz/`） |
@@ -86,6 +85,16 @@ legacy/                 重構前的單檔版本（對照用）
 | `market/economy.ts` | 手續費與證交稅、流通股數、持股市值 `stockVal`、淨值 `worth`、融資與斷頭 `marginCall`、大盤指數、董事長 `updateChair`、買賣股票 `give`／`sellShares` |
 | `market/news.ts` | 收盤新聞抽選與套用（單日漲跌 ±10%） |
 | `market/goal.ts` | 四種獲勝方式 `MODES`、局長 `LENS`、本局設定 `CFG`、勝負判定 `checkWin`、目標列與開新局畫面 |
+| `scene/core.ts` | 渲染器、場景、鏡頭與滑鼠控制、燈光，建模小工具（材質 `M`、畫布貼圖 `canvasTex`、合併網格 `mergeLocal`） |
+| `scene/ground.ts` | 草地、道路、運河、中央小島、80 個格子（公司格貼圖會隨股價重畫） |
+| `scene/buildings.ts` | 店面／辦公大樓／百貨公司／摩天大樓 `placeBuilding`、董事長旗子、樹、路燈、住宅、雲、飛鳥、3D 標籤尺寸上限 |
+| `scene/landmarks.ts` | 世界地標（開局隨機）、大盤指數與中央看板 |
+| `scene/park.ts` | 中央金融樂園的設施模型與可點擊名牌、警察局、醫院、監獄 |
+| `scene/pedestrians.ts` | 島上行人與小狗、樂園設施動畫、運河遊船 |
+| `scene/fx.ts` | 骰子、浮動文字與金幣 `pop`、開局鏡頭位置 |
+| `board/layout.ts` | 棋盤格局 `RING`／`SHORT`、80 格 `tiles`、座標換算 `wp` |
+| `market/companies.ts` | 產業 `IND`、公司 `COMP`、建築種類 `BT`、各公司建築等級 `BTYPE` |
+| `characters/model.ts` | 8 位角色模型、玩家位置 `where`／`spot`、頭像、玩家資訊列 `hud` |
 | `core/state.ts` | 角色庫 `ROSTER`、4 位玩家 `PL`、每局重設的玩家狀態 `PFRESH` |
 | `ui/dialog.ts` | 彈窗 `ask`（模擬模式直接回傳主要按鈕）、角色頭上短句 `say` |
 | `ui/event-log.ts` | 事件紀錄 `logEv`、紀錄面板 |
@@ -117,9 +126,15 @@ legacy/                 重構前的單檔版本（對照用）
 - 串接片段那一側，則從模組取出同名常數繼續使用，所以其他片段不用改。
 - `npm run typecheck` 也會檢查 `Game` 介面是否剛好列出模組實際用到的名稱。
 
+**載入順序**：`src/scene/`、`board/layout`、`market/companies`、`characters/model` 這 10 個模組在載入時就會建立 3D 場景（並用到亂數，例如隨機挑地標），所以必須照原本的順序執行，清單在 `tools/load-order.json`。
+- `00-core.ts` 最前面依序 `import` 這些模組。
+- 前面的模組不能直接 `import` 後面的模組（否則 ES 模組會先執行後面那個），改經由 `G` 在執行時取得。
+- 這些模組載入時不能使用 `G`（那時 `bindGame` 還沒執行）。
+- `npm run typecheck` 會用 `tools/check-load-order.mjs` 檢查以上規則。
+
 **之後要搬其他區塊**（例如 NPC、存檔、關卡）：
 1. 寫搬移計畫 JSON（哪些宣告搬到哪個檔、`known` 列出既有模組的匯出），執行 `node tools/extract-module.mjs plan.json`
-2. `node tools/link-modules.mjs --write`：模組之間改成直接 import，印出仍需經由 G 的名稱
+2. `node tools/link-modules.mjs --write`：模組之間改成直接 import，印出仍需經由 G 的名稱（載入時會執行程式的區塊用 `chunks` 整檔搬移，並加進 `tools/load-order.json`）
 3. `node tools/gen-glue.mjs`：重新產生 00-core 的模組銜接與 bindGame
 4. 補型別、更新 `Game` 介面，跑 `npm run typecheck`
 5. 用一致性測試確認行為和 v0.7 相同
@@ -161,6 +176,7 @@ python3 tests/analyze.py sim.jsonl          # 模擬結果分析：角色勝率�
 npm run build:nomin                                   # 不壓縮建置到 /tmp/fm-nomin
 python3 tests/parity_test.py /tmp/fm-nomin/index.html # 預設和 legacy/ 的 v0.7 比對
 python3 tests/parity_test.py /tmp/fm-nomin/index.html legacy/town-v0.7-single.html 11,12 1,2,3,6 hard  # 指定種子、角色、難度
+python3 tests/visual_parity.py /tmp/fm-nomin/index.html  # 3D 畫面比對（舊版／新版／差異三欄圖；只有會動的物件不同）
 ```
 
 推上 GitHub 後，`.github/workflows/ci.yml` 會自動跑資料檢查、型別檢查、建置、冒煙測試與部分勝利動畫測試，建置好的 `index.html` 可在 Actions 頁面下載。

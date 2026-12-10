@@ -3,14 +3,4 @@ import { FORK, JOIN, NR, SHORT } from './layout';
 
 /** 下一格：ch＝'short' 時在分岔格轉進捷徑，其餘沿外環走 */
 export const next = (t: number, ch: 'ring' | 'short' | string = 'ring'): number =>
-  t === FORK
-    ? ch === 'short'
-      ? NR
-      : FORK + 1
-    : t >= NR
-      ? t === NR + SHORT.length - 1
-        ? JOIN
-        : t + 1
-      : t === NR - 1
-        ? 0
-        : t + 1;
+  t === FORK ? (ch === 'short' ? NR : FORK + 1) : t >= NR ? (t === NR + SHORT.length - 1 ? JOIN : t + 1) : t === NR - 1 ? 0 : t + 1;
