@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { G } from '../core/game';
 import type { GameOverKind } from '../core/game';
 import type { NpcOnBoard, PlayerIndex } from '../core/types';
-import { LOAN_RATE, MAINT, indexNow, mRatio, marginCall, stockVal, worth } from '../market/economy';
+import { LOAN_RATE, MAINT, indexNow, mRatio, marginCall, buildVal, stockVal, worth } from '../market/economy';
 import { applyNews, effectText, pickNews } from '../market/news';
 import { CARD, HAND_MAX } from '../cards/catalog';
 import { fmt, toast, tween, wait } from '../core/util';
@@ -147,7 +147,7 @@ export async function gameOver(w?: PlayerIndex | null, kind?: GameOverKind): Pro
       rk
         .map(
           (r, k) =>
-            `<p>${k + 1}. <img src="${PL[r.i].img}" style="width:28px;vertical-align:-8px"> ${PL[r.i].name}${PL[r.i].out ? ' <b style="color:#e5484d">破產</b>' : ''}　淨值 <b>$${fmt(Math.max(0, r.v))}</b></p>`,
+            `<p>${k + 1}. <img src="${PL[r.i].img}" style="width:28px;vertical-align:-8px"> ${PL[r.i].name}${PL[r.i].out ? ' <b style="color:#e5484d">破產</b>' : ''}　淨值 <b>$${fmt(Math.max(0, r.v))}</b>${!PL[r.i].out && buildVal(r.i) ? `<small style="color:#8a6d3b">（含建築 $${fmt(buildVal(r.i))}）</small>` : ''}</p>`,
         )
         .join(''),
     [{ label: '再玩一局', value: 1, cls: 'pri' }],

@@ -10,7 +10,7 @@ function settingsMenu() {
     <div class="srow"><span>音效</span><input type="checkbox" id="sSfx" ${SET.sfx ? 'checked' : ''}></div>
     <div class="srow"><span>遊戲速度</span><select id="sSpd"><option value="normal">正常</option><option value="fast" ${SET.speed === 'fast' ? 'selected' : ''}>快速</option><option value="turbo" ${SET.speed === 'turbo' ? 'selected' : ''}>極速（跳過台詞與擲骰動作）</option></select></div>
     <div class="srow"><span>電腦回合快轉</span><input type="checkbox" id="sFF" ${SET.aiFast ? 'checked' : ''}></div>
-    <div class="srow"><span>畫質</span><select id="sGfx">${[['auto', '自動'], ['high', '高'], ['medium', '中'], ['low', '低（關陰影、減少路人）']].map(([v, l]) => `<option value="${v}" ${SET.gfx === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="srow"><span>畫質</span><select id="sGfx">${[['auto', '自動（太卡會自動降）'], ['high', '高'], ['medium', '中'], ['low', '低（關陰影、減少路人）'], ['saver', '省電（限 30 FPS，最省資源）']].map(([v, l]) => `<option value="${v}" ${SET.gfx === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="srow"><span>鏡頭跟隨角色</span><input type="checkbox" id="sCam" ${SET.cam ? 'checked' : ''}></div>
     <p style="font-size:12.5px;color:#8a6b4a">設定只存在這台裝置的瀏覽器。手機若沒聲音，請確認不是靜音模式。</p>`, [{ label: '完成', value: 0, cls: 'pri' }], { onOpen: m => {
       const q = id => m.querySelector(id);
@@ -22,7 +22,7 @@ function settingsMenu() {
       q('#sSpd').onchange = e => { SET.speed = e.target.value; applySet(); };
       q('#sCam').onchange = e => { SET.cam = e.target.checked; applySet(); };
       q('#sFF').onchange = e => { SET.aiFast = e.target.checked; applySet(); };
-      q('#sGfx').onchange = e => { SET.gfx = e.target.value; applySet(); }; } });
+      q('#sGfx').onchange = e => { SET.gfx = e.target.value; if (SET.gfx === 'auto') resetAutoGfx(); applySet(); }; } });
 }
 function slotsHTML(mode) {
   const ok = canSave(), list = allSaves();

@@ -2,7 +2,7 @@
 import { flagOf } from '../scene/buildings';
 import { INDEX_BASE } from '../scene/landmarks';
 import { chars, hud } from '../characters/model';
-import { COMP, INIT } from './companies';
+import { BT, BTYPE, BTYPE0, COMP, INIT } from './companies';
 import { ask, say } from '../ui/dialog';
 import { PL, ROSTER } from '../core/state';
 import * as THREE from 'three';
@@ -25,8 +25,17 @@ export const floatOf = (id: CompanyId): number => 100 - PL.reduce((s, p) => s + 
 /** 持股市值 */
 export const stockVal = (i: PlayerIndex): number => Object.entries(PL[i].hold).reduce((s, [id, q]) => s + q * COMP[+id][2], 0);
 
-/** 淨值＝現金＋定存＋股票－融資借款＋期貨／公債／泡泡幣 */
-export const worth = (i: PlayerIndex): number => PL[i].cash + PL[i].dep + stockVal(i) - PL[i].loan + G.prodVal(i);
+/** BUILD_KEEP：建築算進淨值的比例（1＝蓋多少錢就算多少，隨股價浮動） */
+export const BUILD_KEEP = 1;
+
+/** 建築價值：目前擔任董事長的公司上，遊戲中加蓋的部分（照現在股價算的造價；地圖原本就有的建築不算）。換董事長時建築價值跟著換人 */
+export const buildVal = (i: PlayerIndex): number =>
+  Math.round(
+    COMP.reduce((s, c, id) => (chairOf[id] === i ? s + c[2] * Math.max(0, BT[BTYPE[id]].mul - BT[BTYPE0[id]].mul) * BUILD_KEEP : s), 0),
+  );
+
+/** 淨值＝現金＋定存＋股票－融資借款＋期貨／公債／泡泡幣＋建築 */
+export const worth = (i: PlayerIndex): number => PL[i].cash + PL[i].dep + stockVal(i) - PL[i].loan + G.prodVal(i) + buildVal(i);
 
 // 融資：借款會一直保留，每天收盤付 1.5% 利息；維持率（股票市值 ÷ 借款）低於 130% 就斷頭
 export const LOAN_RATE = 0.015,

@@ -18,3 +18,6 @@ export const BT: Building[] = BUILDINGS.map(b => ({ ...b }));
 
 /** 每家公司目前的建築等級（BT 的索引，擴建時會改） */
 export const BTYPE: number[] = COMPANIES.map(c => BT.findIndex(b => b.k === c.building));
+
+/** 開局時每家公司原本的建築（地圖預設，不算進任何人的淨值） */
+export const BTYPE0: readonly number[] = [...BTYPE];

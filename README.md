@@ -4,7 +4,8 @@ Wei Studio 開發中的 3D 卡通小鎮金融大富翁：買股票當董事長�
 
 - 技術：Three.js 0.160 + Vite + TypeScript
 - 建置結果：**單一 HTML 檔**（`dist/index.html`），雙擊或放到任何網頁空間就能玩
-- 目前版本：v0.8（第 3 階段重構：由單一 HTML 檔拆成模組與資料檔；遊戲規則核心已全部是有型別的獨立模組）
+- 目前版本：v0.9（建築價值算進淨值；省電模式與自動降畫質；確認座位順序沒有先手優勢）
+- v0.8：第 3 階段重構，由單一 HTML 檔拆成模組與資料檔；遊戲規則核心已全部是有型別的獨立模組
 
 ## 快速開始
 
@@ -166,6 +167,8 @@ python3 tests/victory_test.py --only 0,4    # 只測部分角色
 python3 tests/cards_ui_test.py              # 卡牌介面：點手牌使用金融卡、選公司、對電腦用特殊卡
 python3 tests/market_ui_test.py             # 行情與落點：買股、賣股、融資買進、走到公司格九折認購
 python3 tests/quiz_npc_ui_test.py           # 知識挑戰答對／答錯、NPC 登場、財氣哥與多頭哥效果
+python3 tests/building_worth_test.py        # 建築算進淨值：蓋房子淨值不變、隨股價浮動、換董事長跟著換人
+python3 tests/perf_test.py                  # 效能機制：?perf=1 面板、卡頓自動降畫質並記住、省電模式
 python3 tests/simrun.py 80 sim.jsonl 8820   # 平衡模擬 80 局
 python3 tests/analyze.py sim.jsonl          # 模擬結果分析：角色勝率、破產率、座位勝率
 ```
@@ -181,7 +184,19 @@ python3 tests/visual_parity.py /tmp/fm-nomin/index.html  # 3D 畫面比對（舊
 
 推上 GitHub 後，`.github/workflows/ci.yml` 會自動跑資料檢查、型別檢查、建置、冒煙測試與部分勝利動畫測試，建置好的 `index.html` 可在 Actions 頁面下載。
 
+## 平衡紀錄
+
+- **淨值含建築**：淨值＝現金＋定存＋股票－融資＋期貨／公債／泡泡幣＋建築。建築價值只算遊戲中加蓋的部分（地圖原本的建築不算），照目前股價計算，歸目前的董事長；所以蓋房子當下淨值不變，之後收更多服務費才是賺到的。比例由 `src/market/economy.ts` 的 `BUILD_KEEP` 調整。
+- **座位順序**：v0.9 跑 320 局（一般難度、隨機角色）座位勝率 1～4 號為 24.1%／28.0%／22.1%／25.7%，卡方 2.28（自由度 3，p≈0.5），看不出先手優勢，因此不加後手補償。改動回合規則後要重跑 `simrun.py` 再確認。
+
+## 畫質與效能
+
+- 畫質分 自動／高／中／低／省電（`src/ui/graphics.ts` 的 `GFX_SPEC`）：解析度倍率、陰影、飛鳥、路人數、金幣特效數、幀率上限、旗子等小動畫更新頻率。
+- 自動：手機或窄螢幕從「中」開始；開局 6 秒後每 4 秒量一次平均 FPS，連續兩次低於 38 就降一級並提示，降過的級數存在 `localStorage`（`fm_gfxdrop`），下次直接用；在設定裡重新選「自動」會清除。
+- 省電：限 30 FPS、關陰影、只留 2 個路人、金幣特效減為 3 枚。
+
 ## 開發中的網址參數
 
 - `?sim=1`：模擬模式（不渲染畫面，供平衡測試）
+- `?perf=1`：左上角顯示 FPS、畫質等級、Draw call、三角形數，用來在手機實機上測效能
 - `window.__t`、`window.__demo`：測試用掛鉤

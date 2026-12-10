@@ -112,16 +112,24 @@ export const coinGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.04, 20),
 /** 正在飛的金幣 */
 export const coinsArr: THREE.Mesh[] = [];
 
-/** 噴 9 枚金幣（gain＝收入往上噴，支出往下掉並淡出） */
+/** 一次噴幾枚金幣（畫質設定會調低） */
+export let coinN = 9;
+export const setCoinN = (n: number): void => {
+  coinN = n;
+};
+
+/** 噴金幣（gain＝收入往上噴，支出往下掉並淡出）；低畫質時少噴幾枚，但亂數照樣取 9 次，讓遊戲結果不受畫質影響 */
 export function coins(at: THREE.Vector3, gain: boolean): void {
   for (let k = 0; k < 9; k++) {
+    const vy = gain ? 4 + Math.random() * 1.5 : 2.5;
+    if (k % Math.ceil(9 / coinN) !== 0) continue;
     const c = new THREE.Mesh(coinGeo, coinMat);
     c.castShadow = true;
     c.position.copy(at);
     c.rotation.x = Math.PI / 2;
     const a = (k / 9) * Math.PI * 2;
     c.userData = {
-      v: new THREE.Vector3(Math.cos(a) * 1.6, gain ? 4 + Math.random() * 1.5 : 2.5, Math.sin(a) * 1.6),
+      v: new THREE.Vector3(Math.cos(a) * 1.6, vy, Math.sin(a) * 1.6),
       t0: performance.now(),
       gain,
     };

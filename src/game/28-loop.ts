@@ -3,19 +3,20 @@
 const clock = new THREE.Clock(), lastT = new THREE.Vector3().copy(controls.target);
 function loop() {
   if (SIM) { requestAnimationFrame(loop); return; }
-  const t = clock.getElapsedTime();
+  const now = performance.now();
+  if (!perfFrame(now)) { requestAnimationFrame(loop); return; }   // 省電模式限 30 FPS
+  const t = clock.getElapsedTime(), deco = decoFrame(), dt = Math.min(0.05, Math.max(1 / 120, (now - (loop.prev || now - 16.7)) / 1000)); loop.prev = now;
   // 鏡頭平滑跟隨
   if (overview || SET.cam) { const goal = overview ? new THREE.Vector3(0, 0.6, 0) : follow.position.clone(); goal.y = 0.6;
   const nt = controls.target.clone().lerp(goal, 0.08), d = nt.clone().sub(controls.target);
   controls.target.copy(nt); camera.position.add(d); }
-  flags.forEach((f, k) => { const pa = f.geometry.attributes.position; for (let v = 0; v < pa.count; v++) { const x0 = pa.getX(v); pa.setZ(v, Math.sin(t * 6 + x0 * 9 + k) * 0.04 * (x0 + 0.225)); } pa.needsUpdate = true; });
+  if (deco) flags.forEach((f, k) => { const pa = f.geometry.attributes.position; for (let v = 0; v < pa.count; v++) { const x0 = pa.getX(v); pa.setZ(v, Math.sin(t * 6 + x0 * 9 + k) * 0.04 * (x0 + 0.225)); } pa.needsUpdate = true; });
   spinners.forEach((s, k) => { if (s.isJet) { s.scale.y = 1 + Math.sin(t * 6) * 0.25; } else if (s.isMesh) s.rotation.z = t * 0.8; else s.rotation.z = t * 2.2 + k; });
   landSpin.forEach(([o, sp]) => o.rotation.z = t * sp); centerTick(t);
   blinkers.forEach((b, k) => b.material.emissiveIntensity = Math.sin(t * 4 + k) > 0 ? 2.2 : 0.1);
   ripple.offset.set(t * 0.015, Math.sin(t * 0.4) * 0.02);
   clouds.rotation.y = t * 0.006;
   chars.forEach((c, k) => { const shut = ((t * 1000 + k * 830) % 3600) < 130; c.userData.eyes.forEach(e => e.scale.y = e.userData.by * (shut ? 0.12 : 1)); });
-  const dt = 1 / 60;
   for (let k = coinsArr.length - 1; k >= 0; k--) { const c = coinsArr[k], u = c.userData, a = (performance.now() - u.t0) / 1000; u.v.y -= 9.8 * dt; c.position.addScaledVector(u.v, dt); c.rotation.z += 0.3;
     if (c.position.y < 0.75) { c.position.y = 0.75; u.v.y *= -0.35; u.v.x *= 0.7; u.v.z *= 0.7; }
     if (!u.gain) { c.material.transparent = true; c.material.opacity = Math.max(0, 1 - a); }
@@ -25,7 +26,7 @@ function loop() {
     boat.position.set(isB.x + Math.sin(t * 0.25) * (ISW - 1.2), -0.19 + Math.sin(t * 2) * 0.015, wp(0, 0.8).z);
     boat.rotation.y += (goal - boat.rotation.y) * 0.04; boat.rotation.x = Math.sin(t * 1.6) * 0.03;
     boatParts.wake.material.opacity = Math.min(1, Math.abs(v) * 1.6);
-    const pa = boatParts.flag.geometry.attributes.position; for (let k = 0; k < pa.count; k++) { const x0 = pa.getX(k); pa.setZ(k, Math.sin(t * 7 + x0 * 30) * 0.012 * (x0 + 0.08) * 6); } pa.needsUpdate = true; }
+    const pa = boatParts.flag.geometry.attributes.position; if (deco) for (let k = 0; k < pa.count; k++) { const x0 = pa.getX(k); pa.setZ(k, Math.sin(t * 7 + x0 * 30) * 0.012 * (x0 + 0.08) * 6); } if (deco) pa.needsUpdate = true; }
   chars.forEach((c, k) => {
     if (c.userData.act) return;
     const moving = busy && k === cur && c.position.y > standY(where[k]) + 0.04, A = c.userData.arms, R = c.userData.react;
