@@ -4,7 +4,7 @@ Wei Studio 開發中的 3D 卡通小鎮金融大富翁：買股票當董事長�
 
 - 技術：Three.js 0.160 + Vite + TypeScript
 - 建置結果：**單一 HTML 檔**（`dist/index.html`），雙擊或放到任何網頁空間就能玩
-- 目前版本：v0.8（第 3 階段重構：由單一 HTML 檔拆成模組與資料檔；工具、股市、回合、卡牌、AI 已是有型別的獨立模組）
+- 目前版本：v0.8（第 3 階段重構：由單一 HTML 檔拆成模組與資料檔；遊戲規則核心已全部是有型別的獨立模組）
 
 ## 快速開始
 
@@ -25,10 +25,12 @@ src/styles/*.css        樣式
 src/data/*.json         ★ 遊戲內容資料（改這裡就能加內容）
 src/data/types.ts       資料格式的型別定義
 src/data/index.ts       讀入 JSON 並套上型別
-src/core/               共用型別（types.ts）、共用狀態存取點 G（game.ts）、小工具（util.ts）
+src/core/               共用型別（types.ts）、玩家與角色庫（state.ts）、共用狀態存取點 G（game.ts）、小工具（util.ts）
 src/board/              ★ 地圖路徑（外環與捷徑）
-src/market/             ★ 股市：持股、董事長、融資（economy）、收盤新聞（news）、破關條件（goal）
-src/turn/               ★ 回合流程：擲骰移動、回合結束、收盤結算、遊戲結束
+src/market/             ★ 股市：持股、董事長、融資（economy）、收盤新聞（news）、破關條件（goal）、行情面板（panel）
+src/turn/               ★ 回合流程：擲骰移動、落點處理、破產、擲骰動作、回合結束、收盤結算、遊戲結束
+src/characters/         ★ 角色能力、角色選擇畫面
+src/ui/                 ★ 彈窗、事件紀錄、畫質設定
 src/cards/              ★ 卡牌模組
 src/ai/                 ★ 電腦對手模組
 src/game/NN-*.ts        其餘遊戲主程式（依檔名順序串接執行，逐步搬成模組中）
@@ -47,16 +49,14 @@ legacy/                 重構前的單檔版本（對照用）
 |---|---|
 | 00-core | 3D 場景、燈光、共用工具 |
 | 01-board | 80 格地圖、公司與產業設定 |
-| 02-roster | 8 位可選角色 |
+| 02-roster | 補齊玩家初始欄位（角色庫與玩家陣列已搬到 `src/core/state.ts`） |
 | 03～07 | 地面運河、建築、世界地標、中央金融樂園、島上行人 |
 | 08-characters | Q 版角色模型與頭像 |
 | 09-dice-camera | 骰子、浮動文字、鏡頭跟隨 |
 | 10-rules-market | 回合狀態變數（cur、day、busy…）、開局持股、第一則新聞（規則已搬到 `src/market/`） |
 | 11-cards | 開局示範手牌（卡牌邏輯已搬到 `src/cards/`） |
 | 12-quiz | 知識挑戰（難度依遊戲進度調整） |
-| 13-ui-landing | 對話泡泡、彈窗、行情面板、落點處理 |
 | 14-ai | 擲骰前台詞、對話泡泡、專屬擲骰動作（AI 策略已搬到 `src/ai/`） |
-| 15-abilities | 角色選擇、角色能力、破產、AI 難度、事件紀錄、畫質 |
 | 16-turn | 擲骰與自動按鈕（流程已搬到 `src/turn/`） |
 | 17-park-build | 金融樂園設施、蓋建築 |
 | 18-save-audio | 存檔、自動存檔、設定、音樂音效 |
@@ -84,6 +84,17 @@ legacy/                 重構前的單檔版本（對照用）
 | `market/economy.ts` | 手續費與證交稅、流通股數、持股市值 `stockVal`、淨值 `worth`、融資與斷頭 `marginCall`、大盤指數、董事長 `updateChair`、買賣股票 `give`／`sellShares` |
 | `market/news.ts` | 收盤新聞抽選與套用（單日漲跌 ±10%） |
 | `market/goal.ts` | 四種獲勝方式 `MODES`、局長 `LENS`、本局設定 `CFG`、勝負判定 `checkWin`、目標列與開新局畫面 |
+| `core/state.ts` | 角色庫 `ROSTER`、4 位玩家 `PL`、每局重設的玩家狀態 `PFRESH` |
+| `ui/dialog.ts` | 彈窗 `ask`（模擬模式直接回傳主要按鈕）、角色頭上短句 `say` |
+| `ui/event-log.ts` | 事件紀錄 `logEv`、紀錄面板 |
+| `ui/graphics.ts` | 畫質設定 `applyGfx` |
+| `characters/abilities.ts` | 能力代號 `abOf`、小莉的幸運星 `luckyDraw` |
+| `characters/select.ts` | 角色選擇畫面 `selectChar` |
+| `market/panel.ts` | 行情面板：買賣、融資買進、擴建、走勢圖入口 |
+| `turn/landing.ts` | 落點處理 `landOn`：公司格服務費與認購、新聞、命運、稅務局、銀管會、知識挑戰、抽卡、警察局、醫院、金融樂園… |
+| `turn/bankruptcy.ts` | 欠款處理 `settleDebt`（定存 → 急售股票 → 變現商品）、破產出局 `bankrupt` |
+| `turn/roll-fx.ts` | 後加入角色的專屬擲骰動作、快速擲骰、是否快轉 |
+| `ai/difficulty.ts` | 電腦難度參數 `AIP`、本局難度 `aip()` |
 | `turn/turn.ts` | 真人準備 `readyHuman`、一回合 `turn`、回合結束 `endTurn`、收盤 `closeDay`、遊戲結束 `gameOver` |
 | `cards/catalog.ts` | 卡牌清單與分類（`CARD`、`FIN_KEYS`、`ATK_KEYS`、`HAND_MAX`）、圖示與底色 |
 | `cards/rules.ts` | 公平開局發牌 `dealStart`、抽牌 `drawCard`、能否使用 `cardOk`、`others`、`mostHeld` |
@@ -113,7 +124,7 @@ legacy/                 重構前的單檔版本（對照用）
 | `quiz.json` | 知識題庫（200 題） | 加一筆 `{ level: 1~3, topic, q, options: [正確, 錯1, 錯2, 錯3], explain }`，選項會自動打亂 |
 | `news.json` | 收盤新聞 | `{ title, effect: { semi: 0.05, all: -0.01 } }`，產業代號見 `industries.json` |
 | `companies.json` | 30 家公司 | 改名稱、產業、開局股價、建築外觀（數量固定 30，對應地圖格） |
-| `cards.json` | 50 張卡牌的名稱、說明、顏色、圖示 | 只改文字和外觀；新卡片的**效果**仍要寫程式（11-cards） |
+| `cards.json` | 50 張卡牌的名稱、說明、顏色、圖示 | 只改文字和外觀；新卡片的**效果**仍要寫程式（`src/cards/effects.ts`） |
 | `characters.json` | 8 位角色的外觀、台詞、能力說明 | 台詞可隨意增減；能力代號 `ab` 對應程式中的規則 |
 | `npcs.json` | 5 位 NPC | 名稱、顏色、台詞、說明 |
 | `campaign.json` | 10 個關卡 | 天數、電腦難度、目標數值、故事、提示；`goal` 代號對應判定方式 |
@@ -131,6 +142,7 @@ python3 tests/smoke_test.py                 # 冒煙測試：載入、無錯誤�
 python3 tests/victory_test.py               # 8 位角色＋電腦獲勝＋關卡破關的勝利動畫（約 15 分鐘）
 python3 tests/victory_test.py --only 0,4    # 只測部分角色
 python3 tests/cards_ui_test.py              # 卡牌介面：點手牌使用金融卡、選公司、對電腦用特殊卡
+python3 tests/market_ui_test.py             # 行情與落點：買股、賣股、融資買進、走到公司格九折認購
 python3 tests/simrun.py 80 sim.jsonl 8820   # 平衡模擬 80 局
 python3 tests/analyze.py sim.jsonl          # 模擬結果分析：角色勝率、破產率、座位勝率
 ```

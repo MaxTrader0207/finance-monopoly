@@ -1,4 +1,4 @@
-// 由 src/game/ 搬出的獨立模組；仍在串接片段裡的名稱透過 G（src/core/game.ts）存取
+// 落點處理：角色停在一格之後發生的事
 import { G } from '../core/game';
 import { PL } from '../core/state';
 import { abOf, luckyDraw } from '../characters/abilities';
@@ -10,53 +10,187 @@ import { CARD, HAND_MAX, cardBg, cardSvg, cardTag } from '../cards/catalog';
 import { payMed, sendTo } from '../cards/effects';
 import { applyNews, effectText, pickNews } from '../market/news';
 import { settleDebt } from './bankruptcy';
+import type { AskButton, PlayerIndex } from '../core/types';
 
-export async function landOn(i, head) {
-  const p = PL[i], tl = G.tiles[G.where[i]], t = tl.t, bot = i !== 0 || G.auto;
-  if (abOf(i) === 'alien' && (t === 'police' || t === 'tax' || t === 'fsc')) { G.pop('外星豁免!', '#8b5cf6', head); toast(`${p.name} 踩到${G.TNAME[t]}<small>外星人不受地球法律管轄，什麼事都沒發生～嗶嗶！</small>`, 2000); await wait(900); return; }
+/**
+ * 落點處理：起點、公司格（服務費、認購、擴建）、新聞、命運、稅務局、銀管會、知識挑戰、金融卡、特殊卡、
+ * 休市、警察局、醫院、監獄、金融樂園等；head＝角色頭上位置（顯示浮動文字用）
+ */
+export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void> {
+  const p = PL[i],
+    tl = G.tiles[G.where[i]],
+    t = tl.t,
+    bot = i !== 0 || G.auto;
+  if (abOf(i) === 'alien' && (t === 'police' || t === 'tax' || t === 'fsc')) {
+    G.pop('外星豁免!', '#8b5cf6', head);
+    toast(`${p.name} 踩到${G.TNAME[t]}<small>外星人不受地球法律管轄，什麼事都沒發生～嗶嗶！</small>`, 2000);
+    await wait(900);
+    return;
+  }
   if (/^c\d/.test(t)) {
-    const id = +t.slice(1), c = G.COMP[id], ch = chairOf[id];
-    if (ch === i) { await G.buildMenu(i, id, bot); G.hud(i); return; }
-    if (ch != null && ch !== i && (p.hold[id] || 0) < FREE_MIN) {
-      const mono = G.COMP.filter((cc, k2) => chairOf[k2] === ch && cc[1] === c[1]).length, mm = mono >= 3 ? 2 : mono === 2 ? 1.5 : 1;
-      const x2 = p.tollx2, fee = Math.round(c[2] * G.BT[G.BTYPE[id]].rate * mm * (x2 ? 2 : 1)), half = fee / 2, held = 100 - floatOf(id); p.tollx2 = false;
-      const lord = abOf(ch) === 'landlord' ? Math.round(fee * 0.3) : 0; if (SIM) window.__ST.toll += fee + lord;
-      p.cash -= fee + lord; PL.forEach((q, k) => { const share = held ? half * (q.hold[id] || 0) / held : 0; q.cash += share + (k === ch ? half + lord : 0); });
-      G.pop('-$' + (fee + lord), '#e5484d', head); toast(`${p.name} 踩到 ${c[0]}<small>付服務費 $${fmt(fee + lord)}${mm > 1 ? `（${PL[ch].name} 壟斷${G.IND[c[1]][1]} ${mono} 家，×${mm}）` : ''}${x2 ? '（過路費加倍！）' : ''}${lord ? `（含包租公加收 $${lord}）` : ''}：一半給董事長 ${PL[ch].name}，一半按持股分給股東</small>`, 2000); await wait(900);
+    const id = +t.slice(1),
+      c = G.COMP[id],
+      ch = chairOf[id];
+    if (ch === i) {
+      await G.buildMenu(i, id, bot);
+      G.hud(i);
+      return;
     }
-    const f = floatOf(id), cap = p.margin ? 25 : 15, unit = c[2] * (abOf(i) === 'trade' ? 0.8 : 0.9), pay = p.margin ? 0.6 : 1;
-    const nob = p.nobuy; if (nob) { p.nobuy = false; G.pop('禁止認購', '#e5484d', head); toast(`${p.name} 被禁止認購<small>這次不能買 ${c[0]}</small>`); }
+    if (ch != null && ch !== i && (p.hold[id] || 0) < FREE_MIN) {
+      const mono = G.COMP.filter((cc, k2) => chairOf[k2] === ch && cc[1] === c[1]).length,
+        mm = mono >= 3 ? 2 : mono === 2 ? 1.5 : 1;
+      const x2 = p.tollx2,
+        fee = Math.round(c[2] * G.BT[G.BTYPE[id]].rate * mm * (x2 ? 2 : 1)),
+        half = fee / 2,
+        held = 100 - floatOf(id);
+      p.tollx2 = false;
+      const lord = abOf(ch) === 'landlord' ? Math.round(fee * 0.3) : 0;
+      if (SIM) window.__ST!.toll += fee + lord;
+      p.cash -= fee + lord;
+      PL.forEach((q, k) => {
+        const share = held ? (half * (q.hold[id] || 0)) / held : 0;
+        q.cash += share + (k === ch ? half + lord : 0);
+      });
+      G.pop('-$' + (fee + lord), '#e5484d', head);
+      toast(
+        `${p.name} 踩到 ${c[0]}<small>付服務費 $${fmt(fee + lord)}${mm > 1 ? `（${PL[ch].name} 壟斷${G.IND[c[1]][1]} ${mono} 家，×${mm}）` : ''}${x2 ? '（過路費加倍！）' : ''}${lord ? `（含包租公加收 $${lord}）` : ''}：一半給董事長 ${PL[ch].name}，一半按持股分給股東</small>`,
+        2000,
+      );
+      await wait(900);
+    }
+    const f = floatOf(id),
+      cap = p.margin ? 25 : 15,
+      unit = c[2] * (abOf(i) === 'trade' ? 0.8 : 0.9),
+      pay = p.margin ? 0.6 : 1;
+    const nob = p.nobuy;
+    if (nob) {
+      p.nobuy = false;
+      G.pop('禁止認購', '#e5484d', head);
+      toast(`${p.name} 被禁止認購<small>這次不能買 ${c[0]}</small>`);
+    }
     const maxQ = nob ? 0 : Math.min(cap, f, Math.floor(p.cash / (unit * pay)));
     if (maxQ >= 1) {
       let q;
-      if (bot) q = p.cash > 1800 && Math.random() < 0.75 ? Math.min(maxQ, (ch == null || ch === i || (PL[ch].hold[id] || 0) - (p.hold[id] || 0) < 12) ? maxQ : 5) : 0;
-      else { const opts = [{ label: '不買', value: 0 }]; if (maxQ >= 5) opts.push({ label: '認購 5 股', value: 5 }); opts.push({ label: `認購 ${maxQ} 股`, value: maxQ, cls: 'pri' });
-        q = await ask(c[0] + '（' + G.IND[c[1]][1] + '）', `<p>現價 <b>$${c[2].toFixed(1)}</b>，現場可用 <b>九折 $${unit.toFixed(1)}</b> 認購，最多 ${cap} 股${p.margin ? '（融資加碼中，先付 6 成）' : ''}。</p>
-          <p>董事長：${ch != null ? PL[ch].name + `（${PL[ch].hold[id]} 股）` : '懸缺'}　你目前持有 ${p.hold[id] || 0} 股，市場剩 ${f} 股。</p><p style="font-size:12.5px;color:#8a6b4a">持股達 15 股且最多就能當董事長；持股 5 股以上踩到免付服務費。</p>`, opts); }
-      if (q > 0) { const cost = unit * q; p.cash -= cost * pay; if (p.margin) { p.loan += cost * (1 - pay); p.margin = false; } give(i, id, q, unit); G.pop('+' + q + ' 股', '#3b82f6', head); if (bot) toast(`${p.name} 九折認購 ${c[0]} ${q} 股`); }
+      if (bot)
+        q =
+          p.cash > 1800 && Math.random() < 0.75
+            ? Math.min(maxQ, ch == null || ch === i || (PL[ch].hold[id] || 0) - (p.hold[id] || 0) < 12 ? maxQ : 5)
+            : 0;
+      else {
+        const opts: AskButton<number>[] = [{ label: '不買', value: 0 }];
+        if (maxQ >= 5) opts.push({ label: '認購 5 股', value: 5 });
+        opts.push({ label: `認購 ${maxQ} 股`, value: maxQ, cls: 'pri' });
+        q = await ask(
+          c[0] + '（' + G.IND[c[1]][1] + '）',
+          `<p>現價 <b>$${c[2].toFixed(1)}</b>，現場可用 <b>九折 $${unit.toFixed(1)}</b> 認購，最多 ${cap} 股${p.margin ? '（融資加碼中，先付 6 成）' : ''}。</p>
+          <p>董事長：${ch != null ? PL[ch].name + `（${PL[ch].hold[id]} 股）` : '懸缺'}　你目前持有 ${p.hold[id] || 0} 股，市場剩 ${f} 股。</p><p style="font-size:12.5px;color:#8a6b4a">持股達 15 股且最多就能當董事長；持股 5 股以上踩到免付服務費。</p>`,
+          opts,
+        );
+      }
+      if (q > 0) {
+        const cost = unit * q;
+        p.cash -= cost * pay;
+        if (p.margin) {
+          p.loan += cost * (1 - pay);
+          p.margin = false;
+        }
+        give(i, id, q, unit);
+        G.pop('+' + q + ' 股', '#3b82f6', head);
+        if (bot) toast(`${p.name} 九折認購 ${c[0]} ${q} 股`);
+      }
     }
   } else if (t === 'quiz') await G.quiz(i, head);
-  else if (t === 'spcard') { luckyDraw(i, 'atk', head); const k = drawCard(i, 'atk'); G.pop('特殊卡!', '#3a3f58', head); G.sfx('card');
-    if (!bot) await ask('抽到特殊卡', `<div class="bigcard${CARD[k].atk ? ' atk' : ''}" style="${cardBg(k)}">${cardSvg(k)}${CARD[k].name}</div>${cardTag(k)}<p>${CARD[k].desc}</p>${PL[0].cards.length >= HAND_MAX ? '<p style="color:#e5484d">手牌已滿 6 張，這張沒拿到。</p>' : '<p>在你的回合、擲骰前點手牌就能對對手使用。</p>'}`, [{ label: '收下', value: 1, cls: 'pri' }], { hd: 'c' });
-    else toast(`${p.name} 抽到特殊卡<small>${CARD[k].name}</small>`); }
-  else if (t === 'police') { G.pop('臨檢!', '#2f6fe4', head); await wait(500); await sendTo(i, 'jail', '在警察局被查到內線交易'); }
-  else if (t === 'hospital') { const v = payMed(i, 200); G.pop(v ? '-$' + v : '健檢免費', v ? '#e5484d' : '#22b573', head);
-    const cured = p.frozen || p.slow || p.nosalary || p.one || p.nocard || p.nobuy || p.quizfail || p.tollx2; p.frozen = 0; p.slow = 0; p.nosalary = false; p.one = false; p.nocard = 0; p.nobuy = false; p.quizfail = false; p.tollx2 = false;
-    toast(`醫院健康檢查<small>${v ? '付健檢費 $' + v : '退稅單抵掉健檢費'}${cured ? '，順便把身上的負面狀態都治好了' : ''}</small>`, 1900); }
-  else if (t === 'jail') { G.pop('探監', '#7c8796', head); toast('監獄探監<small>只是路過，沒事～</small>'); }
-  else if (t === 'card') { luckyDraw(i, 'fin', head); const k = drawCard(i); G.pop('抽卡!', '#5b7cfa', head); G.sfx('card');
-    if (!bot) await ask('抽到金融卡', `<div class="bigcard${CARD[k].atk ? ' atk' : ''}" style="${cardBg(k)}">${cardSvg(k)}${CARD[k].name}</div><p>${CARD[k].desc}</p>${cardTag(k)}${PL[0].cards.length >= HAND_MAX ? '<p style="color:#e5484d">手牌最多 6 張。</p>' : ''}`, [{ label: '收下', value: 1, cls: 'pri' }], { hd: 'c' });
-    else toast(`${p.name} 抽到金融卡<small>${CARD[k].name}</small>`); }
-  else if (t === 'news') { const n = pickNews(); applyNews(n); G.pop('新聞!', '#ff8a1f', head); toast(`突發新聞<small>${n.t}<br>${effectText(n.e)}</small>`, 2200); await wait(800); }
-  else if (t === 'fate') {
-    const F = [[200, '股東會紀念品轉賣'], [500, '領到年終獎金'], [300, '定期定額滾出複利'], [-400, '誤信假投顧群組被騙，記得先查證'], [-300, '手機摔壞，維修費'], [0, '獲贈員工認股']];
-    const FF = abOf(i) === 'lucky' ? F.filter(f => f[0] >= 0) : F, [v, txt] = FF[Math.floor(Math.random() * FF.length)];
-    if (v) { p.cash += v; G.pop((v > 0 ? '+$' : '-$') + Math.abs(v), v > 0 ? '#22b573' : '#e5484d', head); toast(`命運：${txt}<small>${v > 0 ? '+' : '-'}$${Math.abs(v)}</small>`, 1800); }
-    else { const id = Math.floor(Math.random() * G.COMP.length); if (floatOf(id) >= 3) give(i, id, 3, G.COMP[id][2]); G.pop('+3 股', '#3b82f6', head); toast(`命運：${txt}<small>${G.COMP[id][0]} 3 股</small>`); }
+  else if (t === 'spcard') {
+    luckyDraw(i, 'atk', head);
+    const k = drawCard(i, 'atk');
+    G.pop('特殊卡!', '#3a3f58', head);
+    G.sfx('card');
+    if (!bot)
+      await ask(
+        '抽到特殊卡',
+        `<div class="bigcard${CARD[k].atk ? ' atk' : ''}" style="${cardBg(k)}">${cardSvg(k)}${CARD[k].name}</div>${cardTag(k)}<p>${CARD[k].desc}</p>${PL[0].cards.length >= HAND_MAX ? '<p style="color:#e5484d">手牌已滿 6 張，這張沒拿到。</p>' : '<p>在你的回合、擲骰前點手牌就能對對手使用。</p>'}`,
+        [{ label: '收下', value: 1, cls: 'pri' }],
+        { hd: 'c' },
+      );
+    else toast(`${p.name} 抽到特殊卡<small>${CARD[k].name}</small>`);
+  } else if (t === 'police') {
+    G.pop('臨檢!', '#2f6fe4', head);
+    await wait(500);
+    await sendTo(i, 'jail', '在警察局被查到內線交易');
+  } else if (t === 'hospital') {
+    const v = payMed(i, 200);
+    G.pop(v ? '-$' + v : '健檢免費', v ? '#e5484d' : '#22b573', head);
+    const cured = p.frozen || p.slow || p.nosalary || p.one || p.nocard || p.nobuy || p.quizfail || p.tollx2;
+    p.frozen = 0;
+    p.slow = 0;
+    p.nosalary = false;
+    p.one = false;
+    p.nocard = 0;
+    p.nobuy = false;
+    p.quizfail = false;
+    p.tollx2 = false;
+    toast(`醫院健康檢查<small>${v ? '付健檢費 $' + v : '退稅單抵掉健檢費'}${cured ? '，順便把身上的負面狀態都治好了' : ''}</small>`, 1900);
+  } else if (t === 'jail') {
+    G.pop('探監', '#7c8796', head);
+    toast('監獄探監<small>只是路過，沒事～</small>');
+  } else if (t === 'card') {
+    luckyDraw(i, 'fin', head);
+    const k = drawCard(i);
+    G.pop('抽卡!', '#5b7cfa', head);
+    G.sfx('card');
+    if (!bot)
+      await ask(
+        '抽到金融卡',
+        `<div class="bigcard${CARD[k].atk ? ' atk' : ''}" style="${cardBg(k)}">${cardSvg(k)}${CARD[k].name}</div><p>${CARD[k].desc}</p>${cardTag(k)}${PL[0].cards.length >= HAND_MAX ? '<p style="color:#e5484d">手牌最多 6 張。</p>' : ''}`,
+        [{ label: '收下', value: 1, cls: 'pri' }],
+        { hd: 'c' },
+      );
+    else toast(`${p.name} 抽到金融卡<small>${CARD[k].name}</small>`);
+  } else if (t === 'news') {
+    const n = pickNews();
+    applyNews(n);
+    G.pop('新聞!', '#ff8a1f', head);
+    toast(`突發新聞<small>${n.t}<br>${effectText(n.e)}</small>`, 2200);
+    await wait(800);
+  } else if (t === 'fate') {
+    const F: [number, string][] = [
+      [200, '股東會紀念品轉賣'],
+      [500, '領到年終獎金'],
+      [300, '定期定額滾出複利'],
+      [-400, '誤信假投顧群組被騙，記得先查證'],
+      [-300, '手機摔壞，維修費'],
+      [0, '獲贈員工認股'],
+    ];
+    const FF = abOf(i) === 'lucky' ? F.filter(f => f[0] >= 0) : F,
+      [v, txt] = FF[Math.floor(Math.random() * FF.length)];
+    if (v) {
+      p.cash += v;
+      G.pop((v > 0 ? '+$' : '-$') + Math.abs(v), v > 0 ? '#22b573' : '#e5484d', head);
+      toast(`命運：${txt}<small>${v > 0 ? '+' : '-'}$${Math.abs(v)}</small>`, 1800);
+    } else {
+      const id = Math.floor(Math.random() * G.COMP.length);
+      if (floatOf(id) >= 3) give(i, id, 3, G.COMP[id][2]);
+      G.pop('+3 股', '#3b82f6', head);
+      toast(`命運：${txt}<small>${G.COMP[id][0]} 3 股</small>`);
+    }
+  } else if (t === 'tax') {
+    if (p.taxfree) {
+      p.taxfree = false;
+      G.pop('退稅單!', '#22b573', head);
+      toast('稅務局查帳<small>退稅單抵掉了這次的稅</small>');
+    } else {
+      const v = Math.max(200, Math.round(p.cash * 0.08));
+      p.cash -= v;
+      G.pop('-$' + v, '#e5484d', head);
+      toast(`稅務局查帳<small>繳稅 $${v}</small>`);
+    }
+  } else if (t === 'fsc') {
+    p.frozen = 1;
+    G.pop('凍結!', '#e5484d', head);
+    toast('銀管會調查<small>下回合不能交易、不能用卡</small>');
+  } else if (t === 'park') {
+    G.pop('休市', '#3b82f6', head);
   }
-  else if (t === 'tax') { if (p.taxfree) { p.taxfree = false; G.pop('退稅單!', '#22b573', head); toast('稅務局查帳<small>退稅單抵掉了這次的稅</small>'); } else { const v = Math.max(200, Math.round(p.cash * 0.08)); p.cash -= v; G.pop('-$' + v, '#e5484d', head); toast(`稅務局查帳<small>繳稅 $${v}</small>`); } }
-  else if (t === 'fsc') { p.frozen = 1; G.pop('凍結!', '#e5484d', head); toast('銀管會調查<small>下回合不能交易、不能用卡</small>'); }
-  else if (t === 'park') { G.pop('休市', '#3b82f6', head); }
   // 現金不足：定存 → 賣股 → 仍不足就破產出局
   await settleDebt(i, G.TNAME[t] || (G.COMP[+t.slice(1)] ? G.COMP[+t.slice(1)][0] + ' 的服務費' : '欠款'));
   G.hud(i);

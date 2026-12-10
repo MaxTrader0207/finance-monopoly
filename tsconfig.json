@@ -26,6 +26,8 @@
     "src/turn",
     "src/cards",
     "src/ai",
+    "src/characters",
+    "src/ui",
     "src/main.ts",
     "src/vite-env.d.ts",
     "vite.config.ts"

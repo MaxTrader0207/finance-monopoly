@@ -100,10 +100,16 @@ export interface AskButton<T> {
   cls?: string;
   dis?: boolean;
 }
+/** 彈窗選項 */
 export interface AskOptions {
-  /** 幾毫秒後自動關閉（0＝不自動關閉） */
+  /** 幾毫秒後自動關閉（0＝不自動關閉；10 秒以下會再多停留 1 秒） */
   timeout?: number;
-  hd?: string;
+  /** 自動關閉或模擬模式時回傳的值 */
   timeoutValue?: unknown;
-  [k: string]: unknown;
+  /** 標題列樣式（c＝置中、q＝題目…） */
+  hd?: string;
+  /** 按鈕直排 */
+  col?: boolean;
+  /** 彈窗出現後呼叫，可自行綁定事件；fin(v) 以 v 關閉彈窗 */
+  onOpen?: (m: HTMLElement, fin: (v: any) => void) => void;
 }

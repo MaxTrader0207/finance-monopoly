@@ -84,7 +84,8 @@ export function updateChair(id: CompanyId, quiet?: boolean): void {
     } else if (q === bq && q > 0) tie = true;
   });
   const old = chairOf[id];
-  let now: PlayerIndex | null | undefined = bq < CHAIR_MIN ? null : tie && old != null && (PL[old].hold[id] || 0) === bq ? old : tie ? (old ?? best) : best;
+  let now: PlayerIndex | null | undefined =
+    bq < CHAIR_MIN ? null : tie && old != null && (PL[old].hold[id] || 0) === bq ? old : tie ? (old ?? best) : best;
   chairOf[id] = now;
   const fo = G.flagOf[id];
   fo.pole.visible = fo.f.visible = now != null;

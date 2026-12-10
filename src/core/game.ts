@@ -4,22 +4,7 @@
 // 每個屬性都是 getter，永遠取到最新值，包含被其他片段包裝過的函式（例如收盤 closeDay 會被走勢圖、商品、模擬模式包裝）。
 // 這裡的成員清單應與 tools/link-modules.mjs 印出的「仍經由 G 取得」一致。
 import type * as THREE from 'three';
-import type {
-  AbilityKey,
-  AiProfile,
-  AskButton,
-  AskOptions,
-  Building,
-  Character,
-  Company,
-  CompanyId,
-  News,
-  Npc,
-  NpcOnBoard,
-  Player,
-  PlayerIndex,
-  Tile,
-} from './types';
+import type { Building, Company, CompanyId, News, Npc, NpcOnBoard, PlayerIndex, Tile } from './types';
 
 /** 角色模型：Three.js 群組，userData 放手臂、動作狀態等 */
 export type CharModel = THREE.Group & { userData: Record<string, any> };
@@ -28,8 +13,6 @@ export type GameOverKind = string;
 
 export interface Game {
   // ---- 盤面與資料 ----
-  readonly PL: Player[];
-  readonly ROSTER: (Character & { img?: string })[];
   readonly COMP: Company[];
   /** 開局股價（算大盤指數用） */
   readonly INIT: number[];
@@ -58,8 +41,18 @@ export interface Game {
   /** 大盤指數：基準點與每日歷史 */
   readonly INDEX_BASE: number;
   readonly indexHist: number[];
-  /** 電腦難度設定表（溫和／標準／積極） */
-  readonly AIP: Record<string, AiProfile & { note: string }>;
+  /** 格子種類的中文名稱 */
+  readonly TNAME: Record<string, string>;
+  // ---- 3D 場景 ----
+  readonly renderer: THREE.WebGLRenderer;
+  /** 主光源（太陽，負責陰影） */
+  readonly sun: THREE.DirectionalLight;
+  readonly birds: THREE.Object3D[];
+  /** 島上行人（含狗與牽繩） */
+  readonly walkers: { g: THREE.Object3D; dog?: THREE.Object3D; lead?: THREE.Object3D }[];
+  /** 骰子模型與各點數朝上的旋轉角度 */
+  readonly die: THREE.Mesh;
+  readonly UP: Record<number, [number, number, number]>;
   /** 玩家設定（音樂、音效、速度、鏡頭、畫質…） */
   readonly SET: { music: boolean; vol: number; sfx: boolean; speed: string; cam: boolean; shuffle: boolean; aiFast: boolean; gfx: string };
   /** 本機儲存（localStorage 包裝） */
@@ -83,40 +76,41 @@ export interface Game {
   readonly started: boolean;
 
   // ---- 規則（仍在串接片段，或會被包裝的函式） ----
-  abOf(i: PlayerIndex): AbilityKey;
-  aip(): AiProfile;
   aiProd(i: PlayerIndex): void;
   prodVal(i: PlayerIndex): number;
   buildCost(id: CompanyId, t: number): number;
-  aliveIdx(): PlayerIndex[];
-  settleDebt(i: PlayerIndex, why?: string): Promise<boolean>;
+  /** 擴建選單（bot＝電腦自動決定） */
+  buildMenu(i: PlayerIndex, id: CompanyId, bot?: boolean): Promise<unknown>;
+  /** 知識挑戰 */
+  quiz(i: PlayerIndex, head: THREE.Vector3): Promise<unknown>;
+  /** 破產時把期貨、公債、泡泡幣全部變現 */
+  prodLiquidate(i: PlayerIndex): void;
+  /** 期貨／公債／加密幣交易畫面 */
+  openProducts(): Promise<unknown>;
+  /** 個股走勢圖、大盤走勢圖、行情表裡的迷你走勢線 */
+  showChart(id: CompanyId): Promise<void>;
+  showIndexChart(): Promise<void>;
+  sparkSVG(id: CompanyId, w?: number, h?: number): string;
   checkWin(): PlayerIndex | null;
   closeDay(): Promise<void>;
   endTurn(i: PlayerIndex): Promise<void>;
   gameOver(w?: PlayerIndex | null, kind?: GameOverKind): Promise<void>;
   goalBody(): string;
-  landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>;
   npcMeet(i: PlayerIndex, n: NpcOnBoard): Promise<void>;
   useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | null): Promise<void>;
   useFacility(k: string, i?: PlayerIndex): Promise<unknown>;
   gameSnap(): unknown;
   trySave(safe?: boolean): void;
-  logEv(text: string, col?: string): void;
 
   // ---- 速度與動畫 ----
   baseSpd(): number;
-  /** 這位玩家的動作要不要快轉（極速模式或電腦快轉） */
-  fxSkip(i: PlayerIndex): boolean;
   /** 擲骰動畫，回傳點數 v */
-  quickRoll(i: PlayerIndex, v: number): Promise<number>;
   rollAnim(i: PlayerIndex, v: number): Promise<number>;
   preRollTalk(i: PlayerIndex): Promise<void>;
 
   // ---- 畫面與互動 ----
   $(id: string): HTMLElement;
-  ask<T>(title: string, body: string, buttons: AskButton<T>[], opts?: AskOptions): Promise<T>;
   pop(text: string, col: string, at: THREE.Vector3): void;
-  say(i: PlayerIndex, text: string): void;
   hud(c?: PlayerIndex): void;
   sfx(k: string): void;
   spot(i: PlayerIndex, t: number): THREE.Vector3;
