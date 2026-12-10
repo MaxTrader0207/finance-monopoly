@@ -77,7 +77,8 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
       let q;
       if (bot)
         q =
-          p.cash > 1800 && Math.random() < 0.75
+          // 阿凱擅長撿便宜：8 折認購時電腦版的阿凱更積極出手
+          p.cash > (abOf(i) === 'trade' ? 1200 : 1800) && Math.random() < (abOf(i) === 'trade' ? 0.95 : 0.75)
             ? Math.min(maxQ, ch == null || ch === i || (PL[ch].hold[id] || 0) - (p.hold[id] || 0) < 12 ? maxQ : 5)
             : 0;
       else {
@@ -86,7 +87,7 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
         opts.push({ label: `認購 ${maxQ} 股`, value: maxQ, cls: 'pri' });
         q = await ask(
           c[0] + '（' + IND[c[1]][1] + '）',
-          `<p>現價 <b>$${c[2].toFixed(1)}</b>，現場可用 <b>九折 $${unit.toFixed(1)}</b> 認購，最多 ${cap} 股${p.margin ? '（融資加碼中，先付 6 成）' : ''}。</p>
+          `<p>現價 <b>$${c[2].toFixed(1)}</b>，現場可用 <b>${abOf(i) === 'trade' ? '8 折' : '9 折'} $${unit.toFixed(1)}</b> 認購，最多 ${cap} 股${p.margin ? '（融資加碼中，先付 6 成）' : ''}。</p>
           <p>董事長：${ch != null ? PL[ch].name + `（${PL[ch].hold[id]} 股）` : '懸缺'}　你目前持有 ${p.hold[id] || 0} 股，市場剩 ${f} 股。</p><p style="font-size:12.5px;color:#8a6b4a">持股達 15 股且最多就能當董事長；持股 5 股以上踩到免付服務費。</p>`,
           opts,
         );

@@ -11,9 +11,9 @@ import type { AbilityKey, PlayerIndex } from '../core/types';
 /** 玩家 i 的角色能力代號 */
 export const abOf = (i: PlayerIndex): AbilityKey => ROSTER[PL[i].cid].ab;
 
-/** 小莉的幸運星：拿到卡片時有 50% 機率再多抽一張（手牌快滿時不觸發） */
+/** 小莉的幸運星：拿到卡片時有 60% 機率再多抽一張（手牌快滿時不觸發） */
 export function luckyDraw(i: PlayerIndex, kind: 'fin' | 'atk', head: THREE.Vector3): void {
-  if (abOf(i) !== 'lucky' || Math.random() >= 0.5 || PL[i].cards.length >= HAND_MAX - 1) return;
+  if (abOf(i) !== 'lucky' || Math.random() >= 0.6 || PL[i].cards.length >= HAND_MAX - 1) return;
   const k = drawCard(i, kind);
   G.pop('幸運星 +1 張', '#22b573', head.clone().add(new THREE.Vector3(0, 0.6, 0)));
   toast(`${PL[i].name} 的幸運星發動<small>多抽到一張「${CARD[k].name}」</small>`, 1800);

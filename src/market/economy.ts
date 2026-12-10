@@ -19,6 +19,9 @@ export const CHAIR_MIN = 15,
 /** 手續費率（免手續費卡或阿凱的能力為 0） */
 export const feeOf = (p: Player): number => (p.nofee || (ROSTER[p.cid] && ROSTER[p.cid].ab === 'trade') ? 0 : FEE);
 
+/** 證交稅率（阿凱的能力免稅） */
+export const taxOf = (p: Player): number => (ROSTER[p.cid] && ROSTER[p.cid].ab === 'trade' ? 0 : TAX);
+
 /** 市場上還能買的股數（每家公司共 100 股） */
 export const floatOf = (id: CompanyId): number => 100 - PL.reduce((s, p) => s + (p.hold[id] || 0), 0);
 
@@ -122,7 +125,7 @@ export function sellShares(i: PlayerIndex, id: CompanyId, q: number): number {
     have = p.hold[id] || 0;
   q = Math.min(q, have);
   if (q < 1) return 0;
-  const got = COMP[id][2] * q * (1 - feeOf(p) - TAX);
+  const got = COMP[id][2] * q * (1 - feeOf(p) - taxOf(p));
   p.cost[id] = ((p.cost[id] || 0) * (have - q)) / have;
   p.hold[id] = have - q;
   if (!p.hold[id]) {

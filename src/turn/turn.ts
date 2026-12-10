@@ -27,6 +27,9 @@ import { next } from '../board/path';
 import { drawCard } from '../cards/rules';
 
 /** 收盤：套用新聞、結算選擇權／漲跌預測／定存／護盤／角色能力／融資利息／加密幣／放空／公債，檢查斷頭與欠款，抽下一則新聞 */
+
+/** 嗶嗶經過起點、手牌已滿時，外星補給改發的現金 */
+export const ALIEN_CASH = 250;
 export async function closeDay(): Promise<void> {
   const before = PL.map((_, i) => stockVal(i)),
     idx0 = indexNow(),
@@ -66,8 +69,8 @@ export async function closeDay(): Promise<void> {
       p.guard = false;
     }
     if (abOf(i) === 'salary') {
-      p.cash += 50;
-      if (i === 0) notes.push('新手運：打工收入 $50');
+      p.cash += 25;
+      if (i === 0) notes.push('新手運：打工收入 $25');
     }
     if (abOf(i) === 'divi') {
       const dv = Math.round(stockVal(i) * 0.006);
@@ -291,11 +294,16 @@ export async function turn(): Promise<void> {
         p.nosalary = false;
         G.pop('停發薪水…', '#e5484d', ch.position.clone().add(new THREE.Vector3(0, 1.6, 0)));
       } else {
-        const sal = abOf(i) === 'salary' ? 700 : 500;
+        const sal = abOf(i) === 'salary' ? 600 : 500;
         p.cash += sal;
-        if (abOf(i) === 'alien' && p.cards.length < HAND_MAX) {
-          const kk = drawCard(i);
-          toast(`${p.name} 收到外星補給<small>多抽一張「${CARD[kk].name}」</small>`, 1600);
+        if (abOf(i) === 'alien') {
+          if (p.cards.length < HAND_MAX) {
+            const kk = drawCard(i);
+            toast(`${p.name} 收到外星補給<small>多抽一張「${CARD[kk].name}」</small>`, 1600);
+          } else {
+            p.cash += ALIEN_CASH;
+            toast(`${p.name} 收到外星補給<small>手牌滿了，改領 $${ALIEN_CASH}</small>`, 1600);
+          }
         }
         G.pop('+$' + sal, '#22b573', ch.position.clone().add(new THREE.Vector3(0, 1.6, 0)));
       }
