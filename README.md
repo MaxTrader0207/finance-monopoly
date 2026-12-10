@@ -57,7 +57,6 @@ legacy/                 重構前的單檔版本（對照用）
 | 09-dice-camera | 鏡頭跟隨對象 `follow`（骰子與浮動文字已搬到 `src/scene/fx.ts`） |
 | 10-rules-market | 回合狀態變數（cur、day、busy…）、開局持股、第一則新聞（規則已搬到 `src/market/`） |
 | 11-cards | 開局示範手牌（卡牌邏輯已搬到 `src/cards/`） |
-| 12-quiz | 舊存檔相容用的題目袋（知識挑戰已搬到 `src/quiz/`） |
 | 14-ai | 擲骰前台詞、對話泡泡、專屬擲骰動作（AI 策略已搬到 `src/ai/`） |
 | 16-turn | 擲骰與自動按鈕（流程已搬到 `src/turn/`） |
 | 17-park-build | 金融樂園設施、蓋建築 |
@@ -168,6 +167,7 @@ python3 tests/cards_ui_test.py              # 卡牌介面：點手牌使用金�
 python3 tests/market_ui_test.py             # 行情與落點：買股、賣股、融資買進、走到公司格九折認購
 python3 tests/quiz_npc_ui_test.py           # 知識挑戰答對／答錯、NPC 登場、財氣哥與多頭哥效果
 python3 tests/building_worth_test.py        # 建築算進淨值：蓋房子淨值不變、隨股價浮動、換董事長跟著換人
+python3 tests/save_quiz_test.py             # 存檔：題目袋存檔／讀檔後一致、不重複出題、舊存檔相容
 python3 tests/perf_test.py                  # 效能機制：?perf=1 面板、卡頓自動降畫質並記住、省電模式
 python3 tests/simrun.py 80 sim.jsonl 8820   # 平衡模擬 80 局
 python3 tests/analyze.py sim.jsonl          # 模擬結果分析：角色勝率、破產率、座位勝率

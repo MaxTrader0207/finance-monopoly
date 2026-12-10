@@ -36,7 +36,7 @@ const { ROSTER, PL, PFRESH } = StateModule;
 const { say, ask, LogEntry, EVLOG, logEv, renderLog, toggleLog, GFX_LADDER, GfxLevel, GFX_NAME, GFX_SPEC, autoLevel, gfxSpec, applyGfx, SLOW_FPS, perfFrame, decoFrame, resetAutoGfx, perfState } = UiModule;
 const { abOf, luckyDraw, SKIN, eye, makeChar, makeCharC, SLOT, buildChar, chars, setCast, where, standY, spot, ring, bindPlayerCards, pStatus, hud, selectChar } = CharactersModule;
 const { W, H, S, RING, SHORT, BX, FORK, JOIN, NR, JAIL, HOSP, HXE, HZE, KX, KZ, ringXY, tiles, wp, outward, TCOL, TNAME, next } = BoardModule;
-const { IND, COMP, INIT, BT, BTYPE, CHAIR_MIN, FREE_MIN, FEE, TAX, feeOf, floatOf, stockVal, BUILD_KEEP, buildVal, worth, LOAN_RATE, MAINT, LOAN_CAP, mRatio, loanRoom, marginCall, indexNow, chairOf, updateChair, give, sellShares, GameMode, ModeKey, MODES, LENS, CFG, goalOf, goalText, openGoal, setupGame, NEWS, pickNews, effectText, applyNews, marketHTML, openMarket } = MarketModule;
+const { IND, COMP, INIT, BT, BTYPE, BTYPE0, CHAIR_MIN, FREE_MIN, FEE, TAX, feeOf, floatOf, stockVal, BUILD_KEEP, buildVal, worth, LOAN_RATE, MAINT, LOAN_CAP, mRatio, loanRoom, marginCall, indexNow, chairOf, updateChair, give, sellShares, GameMode, ModeKey, MODES, LENS, CFG, goalOf, goalText, openGoal, setupGame, NEWS, pickNews, effectText, applyNews, marketHTML, openMarket } = MarketModule;
 let checkWin = MarketModule.checkWin;
 let renderGoal = MarketModule.renderGoal;
 let goalBody = MarketModule.goalBody;
@@ -47,7 +47,7 @@ let endTurn = TurnModule.endTurn;
 const { CARD, CARD_KEYS, FIN_KEYS, ATK_KEYS, HAND_MAX, cardSvg, cardBg, cardTag, attack, pickCompany, bumpPrice, warp, sendTo, payMed, renderHand, cardMenu, START_WORTH, dealStart, drawCard, canAct, others, mostHeld, cardOk } = CardsModule;
 let useCard = CardsModule.useCard;
 const { AIP, aip, aiPre, TAUNT, taunt, atkScore, aiAttack, tileScore, bestDice, newsBias, aiFinCards } = AiModule;
-const { QuizLevel, Question, QUIZ, QLV, QB, pickLevel, nextQuiz, quiz } = QuizModule;
+const { QuizLevel, Question, QUIZ, QLV, QB, pickLevel, nextQuiz, QuizBagSave, quizBagSnap, quizBagRestore, quiz } = QuizModule;
 const { PL_LINES, plTalkAt, plTalk, NPC_DEF, NPC_LIFE, npcs, spawnNPC, removeNPC, renderNpcBar, npcHop, npcTick, makeNPC, drawNpcLabel, npcPos } = NpcModule;
 let npcMeet = NpcModule.npcMeet;
 // </modules>

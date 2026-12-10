@@ -4,7 +4,7 @@ const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch 
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 function gameSnap() {
-  return { v: 3, t: Date.now(), cast: PL.map(p => p.cid), cfg: { ...CFG }, day, where: [...where], idx: [...indexHist], next: NEWS.indexOf(nextNews), quizBag: [...quizBag],
+  return { v: 4, t: Date.now(), cast: PL.map(p => p.cid), cfg: { ...CFG }, day, where: [...where], idx: [...indexHist], next: NEWS.indexOf(nextNews), qb: quizBagSnap(),
     comp: COMP.map(c => [c[2], c[3]]), bt: [...BTYPE],
     pl: PL.map(p => ({ cash: p.cash, hold: { ...p.hold }, cost: { ...p.cost }, cards: [...p.cards], opts: [...p.opts], loan: p.loan, guard: p.guard, margin: p.margin, fixed: p.fixed, frozen: p.frozen, streak: p.streak || 0, dep: p.dep || 0, bet: p.bet || null, ...JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(PFRESH()).map(k => [k, p[k]])))) })), balloonDay };
 }
@@ -12,7 +12,7 @@ function applySave(d) {
   setCast(d.cast || [0, 1, 2, 3]);
   setTimeout(() => PL.forEach((p, i) => { chars[i].visible = !p.out; }), 0);
   day = d.day; d.where.forEach((w, i) => { if (!(d.v >= 3)) w = 0; where[i] = w; chars[i].position.copy(spot(i, w)); });
-  indexHist.length = 0; indexHist.push(...(d.idx[0] < 5000 ? d.idx.map(v => Math.round(v * INDEX_BASE / 1000)) : d.idx)); nextNews = NEWS[d.next] || pickNews(); quizBag = d.quizBag || [];
+  indexHist.length = 0; indexHist.push(...(d.idx[0] < 5000 ? d.idx.map(v => Math.round(v * INDEX_BASE / 1000)) : d.idx)); nextNews = NEWS[d.next] || pickNews(); quizBagRestore(d.qb);   // v3 以前的存檔沒有題目袋，讀檔後重新洗牌
   d.comp.forEach(([a, b], k) => { COMP[k][2] = a; COMP[k][3] = b; });
   d.bt.forEach((t, k) => { if (BTYPE[k] !== t) { BTYPE[k] = t; placeBuilding(k); } });
   d.pl.forEach((sv, i) => Object.assign(PL[i], { dep: 0, bet: null }, PFRESH(), JSON.parse(JSON.stringify(sv))));

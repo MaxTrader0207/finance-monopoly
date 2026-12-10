@@ -52,6 +52,25 @@ export function nextQuiz(): Question {
   return QUIZ[QB[lv].pop()!];
 }
 
+/** 存檔用：還沒抽到的題目（存題目文字而不是編號，題庫增刪題目後舊存檔仍對得上） */
+export type QuizBagSave = Partial<Record<QuizLevel, string[]>>;
+export function quizBagSnap(): QuizBagSave {
+  const out: QuizBagSave = {};
+  ([1, 2, 3] as QuizLevel[]).forEach(lv => (out[lv] = (QB[lv] || []).map(k => QUIZ[k].q)));
+  return out;
+}
+
+/** 讀檔：還原各難度還沒抽到的題目；已刪除或改了難度的題目會被略過，沒有資料（舊存檔）就清空、重新洗牌 */
+export function quizBagRestore(d: QuizBagSave | null | undefined): void {
+  const at = new Map(QUIZ.map((Q, k) => [Q.q, k]));
+  ([1, 2, 3] as QuizLevel[]).forEach(lv => {
+    const seen = new Set<number>();
+    QB[lv] = (Array.isArray(d?.[lv]) ? d![lv]! : [])
+      .map(q => at.get(q))
+      .filter((k): k is number => k != null && QUIZ[k].lv === lv && !seen.has(k) && !!seen.add(k));
+  });
+}
+
 /** 知識挑戰：真人玩家 20 秒作答，電腦依難度與角色機率答對；被「熬夜」卡影響時直接答錯 */
 export async function quiz(i: PlayerIndex, head: THREE.Vector3): Promise<void> {
   if (PL[i].quizfail) {
