@@ -1,4 +1,10 @@
 // 卡牌效果：使用金融卡、對對手使用特殊卡，以及相關的共用動作（選公司、調股價、瞬移、送監獄／醫院）
+import { HOSP, JAIL } from '../board/layout';
+import { drawBoard } from '../scene/landmarks';
+import { compTex } from '../scene/ground';
+import { placeBuilding } from '../scene/buildings';
+import { BT, BTYPE, COMP, IND } from '../market/companies';
+import { chars, hud, spot, where } from '../characters/model';
 import { ask, say } from '../ui/dialog';
 import { PL } from '../core/state';
 import { chairOf, floatOf, give, sellShares, stockVal } from '../market/economy';
@@ -16,7 +22,7 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
     k = p.cards[n],
     c = CARD[k],
     human = i === 0 && !G.auto,
-    head = () => G.chars[i].position.clone().add(new THREE.Vector3(0, 2.0, 0));
+    head = () => chars[i].position.clone().add(new THREE.Vector3(0, 2.0, 0));
   if (c.atk) {
     if (tgt == null) {
       if (!human) return;
@@ -41,18 +47,18 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
     toast(`${p.name} 對 ${PL[T].name} 使用特殊卡<small>「${c.name}」</small>`, 1600);
     await wait(700);
     const q = PL[T],
-      th = () => G.chars[T].position.clone().add(new THREE.Vector3(0, 2.0, 0)),
+      th = () => chars[T].position.clone().add(new THREE.Vector3(0, 2.0, 0)),
       S2 = q.cards.indexOf('shield');
     if (S2 >= 0) {
       q.cards.splice(S2, 1);
       G.pop('防火牆擋下!', '#0f766e', th());
       toast(`${q.name} 的防火牆擋下了「${c.name}」<small>防火牆卡已用掉</small>`, 1900);
-      G.hud();
+      hud();
       await wait(900);
       return;
     }
     await attack(i, tgt, k, th);
-    G.hud();
+    hud();
     return;
   }
   p.cards.splice(n, 1);
@@ -87,22 +93,22 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
     const ids = Object.keys(p.hold).map(Number);
     const id = human
       ? await pickCompany('庫藏股：要拉抬哪一家？', ids)
-      : ids.sort((a, b) => p.hold[b] * G.COMP[b][2] - p.hold[a] * G.COMP[a][2])[0];
+      : ids.sort((a, b) => p.hold[b] * COMP[b][2] - p.hold[a] * COMP[a][2])[0];
     if (id == null) {
       p.cards.splice(n, 0, k);
       return;
     }
     bumpPrice(id, 0.08);
-    G.pop(G.COMP[id][0] + ' ▲8%', '#e5484d', head());
-    toast(`${G.COMP[id][0]} 宣布庫藏股<small>股價上漲 8%，現在 $${G.COMP[id][2].toFixed(1)}</small>`);
+    G.pop(COMP[id][0] + ' ▲8%', '#e5484d', head());
+    toast(`${COMP[id][0]} 宣布庫藏股<small>股價上漲 8%，現在 $${COMP[id][2].toFixed(1)}</small>`);
   } else if (k === 'etf') {
     const got: string[] = [];
-    Object.keys(G.IND).forEach(ind => {
-      const ids = G.COMP.map((_, id) => id).filter(id => G.COMP[id][1] === ind && floatOf(id) >= 2);
+    Object.keys(IND).forEach(ind => {
+      const ids = COMP.map((_, id) => id).filter(id => COMP[id][1] === ind && floatOf(id) >= 2);
       if (ids.length) {
         const id = ids[Math.floor(Math.random() * ids.length)];
-        give(i, id, 2, G.COMP[id][2]);
-        got.push(G.COMP[id][0]);
+        give(i, id, 2, COMP[id][2]);
+        got.push(COMP[id][0]);
       }
     });
     G.pop('+' + got.length * 2 + ' 股', '#6366f1', head());
@@ -120,33 +126,33 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
     G.pop('+$500 加薪', '#22c55e', head());
   } else if (k === 'taxfree') p.taxfree = true;
   else if (k === 'ipo') {
-    const ids = G.COMP.map((_, id) => id).filter(id => floatOf(id) >= 10),
+    const ids = COMP.map((_, id) => id).filter(id => floatOf(id) >= 10),
       id = ids[Math.floor(Math.random() * ids.length)];
     if (id != null) {
-      const u = G.COMP[id][2] * 0.7,
+      const u = COMP[id][2] * 0.7,
         q = Math.min(10, Math.floor(p.cash / u));
       if (q > 0) {
         p.cash -= u * q;
         give(i, id, q, u);
         G.pop('+' + q + ' 股', '#d946ef', head());
-        toast(`${p.name} 抽中新股<small>${G.COMP[id][0]} 以 7 折認購 ${q} 股</small>`, 2000);
+        toast(`${p.name} 抽中新股<small>${COMP[id][0]} 以 7 折認購 ${q} 股</small>`, 2000);
       } else toast('現金不足，放棄認購');
     }
   } else if (k === 'quizx2') p.quizx2 = true;
   else if (k === 'short') {
-    const all = G.COMP.map((_, id) => id);
+    const all = COMP.map((_, id) => id);
     const id = human
       ? await pickCompany('放空單：要放空哪一家？', all)
-      : all.sort((a, b) => G.COMP[b][2] / G.COMP[b][3] - G.COMP[a][2] / G.COMP[a][3])[0];
+      : all.sort((a, b) => COMP[b][2] / COMP[b][3] - COMP[a][2] / COMP[a][3])[0];
     if (id == null) {
       p.cards.splice(n, 0, k);
       return;
     }
-    p.shorts.push({ id, p0: G.COMP[id][2], q: 30 });
-    toast(`${p.name} 放空 ${G.COMP[id][0]} 30 股<small>放空價 $${G.COMP[id][2].toFixed(1)}，下次收盤結算</small>`, 2000);
+    p.shorts.push({ id, p0: COMP[id][2], q: 30 });
+    toast(`${p.name} 放空 ${COMP[id][0]} 30 股<small>放空價 $${COMP[id][2].toFixed(1)}，下次收盤結算</small>`, 2000);
   }
   say(i, '使用 ' + c.name + '！');
-  G.hud();
+  hud();
 }
 
 /** 特殊卡效果：i 對 t 使用 k；th() 回傳目標頭上的位置（顯示浮動文字用） */
@@ -178,11 +184,11 @@ export async function attack(i: PlayerIndex, t: PlayerIndex, k: CardKey, th: () 
   } else if (k === 'rumor') {
     const id = mostHeld(t)!;
     bumpPrice(id, -0.1);
-    G.pop(G.COMP[id][0] + ' ▼10%', '#16a34a', th());
-    toast(`市場謠言：${G.COMP[id][0]} 出包？<small>股價下跌 10%，現在 $${G.COMP[id][2].toFixed(1)}</small>`);
+    G.pop(COMP[id][0] + ' ▼10%', '#16a34a', th());
+    toast(`市場謠言：${COMP[id][0]} 出包？<small>股價下跌 10%，現在 $${COMP[id][2].toFixed(1)}</small>`);
   } else if (k === 'swap') {
-    const a = G.where[i],
-      b = G.where[t];
+    const a = where[i],
+      b = where[t];
     await Promise.all([warp(i, b), warp(t, a)]);
     toast(`${p.name} 和 ${q.name} 交換位置`);
   } else if (k === 'collect') {
@@ -197,15 +203,15 @@ export async function attack(i: PlayerIndex, t: PlayerIndex, k: CardKey, th: () 
     toast(`${q.name} 踩到香蕉皮<small>下一次擲骰點數減半</small>`);
   } else if (k === 'takeover') {
     const ids = Object.keys(q.hold)
-      .filter(id => q.hold[id] >= 3 && p.cash >= G.COMP[+id][2] * 3)
+      .filter(id => q.hold[id] >= 3 && p.cash >= COMP[+id][2] * 3)
       .map(Number);
     let id: CompanyId | null;
     if (i === 0 && !G.auto) {
       id = await pickCompany(`惡意收購：要買下 ${q.name} 哪一家的 3 股？`, ids);
       if (id == null) id = ids[0];
-    } else id = ids.sort((a, b) => G.COMP[b][2] - G.COMP[a][2])[0];
+    } else id = ids.sort((a, b) => COMP[b][2] - COMP[a][2])[0];
     id = id!;
-    const pr = G.COMP[id][2],
+    const pr = COMP[id][2],
       have = q.hold[id];
     q.cost[id] = ((q.cost[id] || 0) * (have - 3)) / have;
     q.hold[id] = have - 3;
@@ -218,7 +224,7 @@ export async function attack(i: PlayerIndex, t: PlayerIndex, k: CardKey, th: () 
     give(i, id, 3, pr);
     G.pop('-3 股', '#e5484d', th());
     toast(
-      `${p.name} 惡意收購 ${q.name}<small>以 $${pr.toFixed(1)} 強制買下 ${G.COMP[id][0]} 3 股${chairOf[id] === i ? '，成為董事長！' : ''}</small>`,
+      `${p.name} 惡意收購 ${q.name}<small>以 $${pr.toFixed(1)} 強制買下 ${COMP[id][0]} 3 股${chairOf[id] === i ? '，成為董事長！' : ''}</small>`,
       2200,
     );
   } else if (k === 'scam') {
@@ -282,7 +288,7 @@ export async function attack(i: PlayerIndex, t: PlayerIndex, k: CardKey, th: () 
     await warp(t, 0);
   } else if (k === 'magnet') {
     toast(`${p.name} 用磁鐵把 ${q.name} 吸過來`);
-    await warp(t, G.where[i]);
+    await warp(t, where[i]);
   } else if (k === 'discard') {
     const gone: CardKey[] = [];
     for (let n = 0; n < 2 && q.cards.length; n++) gone.push(q.cards.splice(Math.floor(Math.random() * q.cards.length), 1)[0]);
@@ -295,22 +301,22 @@ export async function attack(i: PlayerIndex, t: PlayerIndex, k: CardKey, th: () 
   } else if (k === 'dumpstock') {
     const id = mostHeld(t)!,
       n2 = Math.min(8, q.hold[id]),
-      loss = Math.round(G.COMP[id][2] * n2 * 0.2);
+      loss = Math.round(COMP[id][2] * n2 * 0.2);
     sellShares(t, id, n2);
     q.cash -= loss;
     G.pop('-' + n2 + ' 股', '#e5484d', th());
-    toast(`${q.name} 恐慌拋售<small>${G.COMP[id][0]} ${n2} 股被 8 折賣出</small>`);
+    toast(`${q.name} 恐慌拋售<small>${COMP[id][0]} ${n2} 股被 8 折賣出</small>`);
   } else if (k === 'demolish') {
-    const ids = G.COMP.map((_, id) => id)
-        .filter(id => chairOf[id] === t && G.BTYPE[id] > 0)
-        .sort((a, b) => G.BTYPE[b] - G.BTYPE[a]),
+    const ids = COMP.map((_, id) => id)
+        .filter(id => chairOf[id] === t && BTYPE[id] > 0)
+        .sort((a, b) => BTYPE[b] - BTYPE[a]),
       id = ids[0],
-      from = G.BT[G.BTYPE[id]].name;
-    G.BTYPE[id]--;
-    G.placeBuilding(id, true);
-    G.compTex[id].userData.redraw();
+      from = BT[BTYPE[id]].name;
+    BTYPE[id]--;
+    placeBuilding(id, true);
+    compTex[id].userData.redraw();
     G.pop('拆除!', '#e5484d', th());
-    toast(`${G.COMP[id][0]} 收到拆除令<small>${from} 降為 ${G.BT[G.BTYPE[id]].name}</small>`, 2000);
+    toast(`${COMP[id][0]} 收到拆除令<small>${from} 降為 ${BT[BTYPE[id]].name}</small>`, 2000);
   } else if (k === 'voidpos') {
     const n2 = q.opts.length + q.shorts.length + (q.crypto ? 1 : 0) + (q.bet ? 1 : 0);
     q.opts = [];
@@ -320,12 +326,12 @@ export async function attack(i: PlayerIndex, t: PlayerIndex, k: CardKey, th: () 
     G.pop('部位作廢!', '#e5484d', th());
     toast(`${q.name} 交割違約<small>${n2} 個進行中的部位全部作廢</small>`);
   } else if (k === 'crashind') {
-    const ind = G.COMP[mostHeld(t)!][1];
-    G.COMP.forEach((c, id) => {
+    const ind = COMP[mostHeld(t)!][1];
+    COMP.forEach((c, id) => {
       if (c[1] === ind) bumpPrice(id, -0.05);
     });
-    G.pop(G.IND[ind][1] + ' ▼5%', '#16a34a', th());
-    toast(`產業利空：${G.IND[ind][1]}<small>整個產業的股價下跌 5%</small>`);
+    G.pop(IND[ind][1] + ' ▼5%', '#16a34a', th());
+    toast(`產業利空：${IND[ind][1]}<small>整個產業的股價下跌 5%</small>`);
   } else if (k === 'tollx2') {
     q.tollx2 = true;
     G.pop('過路費×2', '#e5484d', th());
@@ -354,19 +360,19 @@ export async function attack(i: PlayerIndex, t: PlayerIndex, k: CardKey, th: () 
 export async function pickCompany(title: string, ids: CompanyId[]): Promise<CompanyId | null> {
   if (!ids.length) return null;
   if (ids.length > 8) {
-    const inds = Object.keys(G.IND).filter(k => ids.some(id => G.COMP[id][1] === k));
+    const inds = Object.keys(IND).filter(k => ids.some(id => COMP[id][1] === k));
     const ind = await ask(
       title,
       '<p>先選產業：</p>',
-      (inds.map(k => ({ label: G.IND[k][1], value: k })) as AskButton<string | null>[]).concat([{ label: '取消', value: null }]),
+      (inds.map(k => ({ label: IND[k][1], value: k })) as AskButton<string | null>[]).concat([{ label: '取消', value: null }]),
     );
     if (!ind) return null;
-    ids = ids.filter(id => G.COMP[id][1] === ind);
+    ids = ids.filter(id => COMP[id][1] === ind);
   }
   return ask(
     title,
     '<p>選擇公司：</p>',
-    (ids.map(id => ({ label: `${G.COMP[id][0]} $${G.COMP[id][2].toFixed(1)}`, value: id })) as AskButton<CompanyId | null>[]).concat([
+    (ids.map(id => ({ label: `${COMP[id][0]} $${COMP[id][2].toFixed(1)}`, value: id })) as AskButton<CompanyId | null>[]).concat([
       { label: '取消', value: null },
     ]),
   );
@@ -374,18 +380,18 @@ export async function pickCompany(title: string, ids: CompanyId[]): Promise<Comp
 
 /** 調整股價（r：漲跌幅，例如 0.08＝+8%），股價最低 $1 */
 export function bumpPrice(id: CompanyId, r: number): void {
-  const c = G.COMP[id];
+  const c = COMP[id];
   c[2] = Math.max(1, +(c[2] * (1 + r)).toFixed(1));
-  G.compTex[id].userData.redraw();
-  G.drawBoard();
+  compTex[id].userData.redraw();
+  drawBoard();
 }
 
 // 角色瞬間移動到某格（跳一下）
 export async function warp(i: PlayerIndex, t: number): Promise<void> {
-  const ch = G.chars[i],
+  const ch = chars[i],
     a = ch.position.clone(),
-    b = G.spot(i, t);
-  G.where[i] = t;
+    b = spot(i, t);
+  where[i] = t;
   await tween(700, k => {
     ch.position.lerpVectors(a, b, k);
     ch.position.y = a.y + (b.y - a.y) * k + Math.sin(k * Math.PI) * 4;
@@ -399,13 +405,13 @@ export async function warp(i: PlayerIndex, t: number): Promise<void> {
 /** 送進監獄或醫院；手上有律師團卡會被擋下（回傳 false） */
 export async function sendTo(i: PlayerIndex, place: 'jail' | 'hosp', why: string): Promise<boolean> {
   const p = PL[i],
-    head = () => G.chars[i].position.clone().add(new THREE.Vector3(0, 2.0, 0)),
+    head = () => chars[i].position.clone().add(new THREE.Vector3(0, 2.0, 0)),
     L = p.cards.indexOf('lawyer');
   if (L >= 0) {
     p.cards.splice(L, 1);
     G.pop('律師團救援!', '#7c3aed', head());
     toast(`${p.name} 的律師團出面<small>免去${place === 'jail' ? '牢獄之災' : '住院'}（律師團卡已用掉）</small>`, 2000);
-    G.hud();
+    hud();
     await wait(900);
     return false;
   }
@@ -414,10 +420,10 @@ export async function sendTo(i: PlayerIndex, place: 'jail' | 'hosp', why: string
     `${p.name} ${why}<small>${place === 'jail' ? '移送監獄，下一回合不能擲骰（可付 $500 保釋）' : '送醫院住院，休息 1 回合'}</small>`,
     2200,
   );
-  await warp(i, place === 'jail' ? G.JAIL : G.HOSP);
+  await warp(i, place === 'jail' ? JAIL : HOSP);
   if (place === 'jail') p.jail = 1;
   else p.hosp = 1;
-  G.hud();
+  hud();
   return true;
 }
 

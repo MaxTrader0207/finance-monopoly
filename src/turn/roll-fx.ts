@@ -1,4 +1,6 @@
 // 擲骰動作：後加入角色（嗶嗶、金小姐、包租公、Robo）的專屬擲骰動畫、極速模式的快速擲骰
+import { chars } from '../characters/model';
+import { UP, die } from '../scene/fx';
 import * as THREE from 'three';
 import { G } from '../core/game';
 import { ROSTER } from '../core/state';
@@ -39,18 +41,18 @@ export async function rollAnim2(
       A[0].rotation.x = A[1].rotation.x = -1.4 * e;
       A[0].rotation.z = -0.6 * e;
       A[1].rotation.z = 0.6 * e;
-      G.die.position.copy(hover());
-      G.die.position.y += Math.sin(k * 10) * 0.12;
-      G.die.rotation.set(k * 6, k * 14, k * 4);
-      G.die.scale.setScalar(0.75 + Math.sin(k * 20) * 0.04);
+      die.position.copy(hover());
+      die.position.y += Math.sin(k * 10) * 0.12;
+      die.rotation.set(k * 6, k * 14, k * 4);
+      die.scale.setScalar(0.75 + Math.sin(k * 20) * 0.04);
     });
-    const a = G.die.position.clone();
+    const a = die.position.clone();
     await tween(520, k => {
       ch.position.y = base.y + 0.35 * (1 - k);
       A[0].rotation.x = A[1].rotation.x = -1.4 + 2.2 * Math.min(1, k * 3);
-      G.die.position.lerpVectors(a, L, ease(k));
-      G.die.position.y += Math.sin(k * Math.PI) * 0.3;
-      G.die.rotation.set(6 + k * 20, 14, 4);
+      die.position.lerpVectors(a, L, ease(k));
+      die.position.y += Math.sin(k * Math.PI) * 0.3;
+      die.rotation.set(6 + k * 20, 14, 4);
     });
   } else if (style === 5) {
     // 金小姐：優雅轉一圈、撩頭髮，輕輕一拋（閃亮亮）
@@ -59,20 +61,20 @@ export async function rollAnim2(
       ch.rotation.y = ry + e * Math.PI * 2;
       A[0].rotation.x = -2.6 * Math.sin(k * Math.PI);
       A[0].rotation.z = -0.4 * Math.sin(k * Math.PI);
-      G.die.position.copy(handPos());
+      die.position.copy(handPos());
     });
     G.pop('✨', '#ffcc33', base.clone().add(new THREE.Vector3(0.3, 2.3, 0)));
     ch.rotation.y = ry;
     await tween(260, k => {
       A[1].rotation.x = -0.9 * ease(k);
       A[1].rotation.z = 0.3 * k;
-      G.die.position.copy(handPos());
+      die.position.copy(handPos());
     });
-    const a = G.die.position.clone();
+    const a = die.position.clone();
     await tween(760, k => {
       A[1].rotation.x = -0.9 - 1.0 * Math.min(1, k * 4);
       arc(a, L, k, 1.1);
-      G.die.rotation.set(k * 5, k * 3, k * 6);
+      die.rotation.set(k * 5, k * 3, k * 6);
       if (k > 0.5 && !rollAnim2.sp) {
         rollAnim2.sp = 1;
         G.pop('✨', '#ffcc33', L.clone().add(new THREE.Vector3(0, 0.7, 0)));
@@ -86,20 +88,20 @@ export async function rollAnim2(
       A[1].rotation.z = 0.4;
       A[0].rotation.x = -2.5 * ease(Math.min(1, k * 1.5));
       ch.updateMatrixWorld(true);
-      G.die.position.copy(A[0].localToWorld(new THREE.Vector3(-0.1, -0.3, 0.1)));
-      G.die.rotation.set(0, k * 3, 0);
+      die.position.copy(A[0].localToWorld(new THREE.Vector3(-0.1, -0.3, 0.1)));
+      die.rotation.set(0, k * 3, 0);
     });
-    const a = G.die.position.clone(),
+    const a = die.position.clone(),
       hi = L.clone();
     hi.y += 2.2;
     await tween(260, k => {
-      G.die.position.lerpVectors(a, hi, ease(k));
-      G.die.rotation.set(k * 4, 3, k * 2);
+      die.position.lerpVectors(a, hi, ease(k));
+      die.rotation.set(k * 4, 3, k * 2);
       ch.position.y = base.y + Math.sin(k * Math.PI) * 0.2;
     });
     await tween(220, k => {
-      G.die.position.lerpVectors(hi, L, k * k);
-      G.die.rotation.set(4 + k * 6, 3, 2);
+      die.position.lerpVectors(hi, L, k * k);
+      die.rotation.set(4 + k * 6, 3, 2);
       A[0].rotation.x = -2.5 + 2.2 * k;
       ch.scale.y = sy * (1 - 0.12 * k);
     });
@@ -107,7 +109,7 @@ export async function rollAnim2(
     G.sfx('ng');
     await tween(260, k => {
       ch.scale.y = sy * (0.88 + 0.12 * k);
-      G.die.scale.set(0.75 * (1 + 0.25 * (1 - k)), 0.75 * (1 - 0.25 * (1 - k)), 0.75 * (1 + 0.25 * (1 - k)));
+      die.scale.set(0.75 * (1 + 0.25 * (1 - k)), 0.75 * (1 - 0.25 * (1 - k)), 0.75 * (1 + 0.25 * (1 - k)));
     });
   } else {
     // Robo：手臂像螺旋槳狂轉 → 骰子水平彈射，嗶一聲
@@ -116,34 +118,34 @@ export async function rollAnim2(
       A[1].rotation.x = -k * Math.PI * 6 * ease(k);
       A[0].rotation.z = -0.3;
       ch.rotation.y = ry + Math.sin(k * 40) * 0.05;
-      G.die.position.copy(handPos());
-      G.die.rotation.set(k * 20, 0, 0);
+      die.position.copy(handPos());
+      die.rotation.set(k * 20, 0, 0);
     });
     G.pop('嗶—！', ROSTER[7].col, base.clone().add(new THREE.Vector3(0, 2.3, 0)));
-    const a = G.die.position.clone();
+    const a = die.position.clone();
     await tween(560, k => {
       A[1].rotation.x = -Math.PI / 2;
       ch.rotation.y = ry;
-      G.die.position.lerpVectors(a, L, k);
-      G.die.position.y += Math.sin(k * Math.PI) * 0.35;
-      G.die.rotation.set(20 + k * 30, 0, k * 4);
+      die.position.lerpVectors(a, L, k);
+      die.position.y += Math.sin(k * Math.PI) * 0.35;
+      die.rotation.set(20 + k * 30, 0, k * 4);
     });
   }
 }
 
 /** 快速擲骰（極速／快轉時用），回傳點數 v */
 export async function quickRoll(i: PlayerIndex, v: number): Promise<number> {
-  const ch = G.chars[i];
-  G.die.visible = true;
-  G.die.scale.setScalar(1);
+  const ch = chars[i];
+  die.visible = true;
+  die.scale.setScalar(1);
   G.sfx('dice');
   await tween(450, k => {
-    G.die.position.set(ch.position.x, ch.position.y + 2.3 + Math.sin(k * Math.PI) * 0.6, ch.position.z);
-    G.die.rotation.set(k * 15, k * 12, k * 9);
+    die.position.set(ch.position.x, ch.position.y + 2.3 + Math.sin(k * Math.PI) * 0.6, ch.position.z);
+    die.rotation.set(k * 15, k * 12, k * 9);
   });
-  G.die.rotation.set(...G.UP[v]);
+  die.rotation.set(...UP[v]);
   await wait(300);
-  G.die.visible = false;
+  die.visible = false;
   return v;
 }
 

@@ -3,3 +3,4 @@ export * from './economy';
 export * from './news';
 export * from './goal';
 export * from './panel';
+export * from './companies';

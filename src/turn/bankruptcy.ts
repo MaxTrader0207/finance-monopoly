@@ -1,4 +1,6 @@
 // 破產：現金不足時依序動用定存 → 以 85 折急售股票 → 變現期貨／公債／泡泡幣，仍不足就破產出局
+import { chars, hud } from '../characters/model';
+import { COMP } from '../market/companies';
 import * as THREE from 'three';
 import { G } from '../core/game';
 import { PL } from '../core/state';
@@ -26,18 +28,18 @@ export async function settleDebt(i: PlayerIndex, why?: string): Promise<boolean>
   }
   const sold: string[] = [];
   while (p.cash < 0 && Object.keys(p.hold).length) {
-    const id = +Object.keys(p.hold).sort((a, b) => p.hold[b] * G.COMP[+b][2] - p.hold[a] * G.COMP[+a][2])[0],
+    const id = +Object.keys(p.hold).sort((a, b) => p.hold[b] * COMP[+b][2] - p.hold[a] * COMP[+a][2])[0],
       q = p.hold[id];
-    sold.push(G.COMP[id][0]);
+    sold.push(COMP[id][0]);
     sellShares(i, id, q);
-    p.cash -= Math.round(G.COMP[id][2] * q * 0.15);
+    p.cash -= Math.round(COMP[id][2] * q * 0.15);
   }
   if (p.cash < 0) G.prodLiquidate(i);
   if (sold.length) {
     toast(`${p.name} 現金不足<small>被迫以 85 折急售：${sold.join('、')}</small>`, 2200);
   }
   if (p.cash >= 0) {
-    G.hud();
+    hud();
     return false;
   }
   await bankrupt(i, why);
@@ -48,7 +50,7 @@ export async function settleDebt(i: PlayerIndex, why?: string): Promise<boolean>
 export async function bankrupt(i: PlayerIndex, why?: string): Promise<void> {
   if (SIM) (window.__ST!.busts ||= []).push({ cid: PL[i].cid, why, day: G.day });
   const p = PL[i],
-    ch = G.chars[i];
+    ch = chars[i];
   p.out = true;
   p.cash = 0;
   p.dep = 0;
@@ -83,5 +85,5 @@ export async function bankrupt(i: PlayerIndex, why?: string): Promise<void> {
     [{ label: '繼續', value: 1, cls: 'pri' }],
     { hd: 'c', timeout: G.auto ? 2500 : 0 },
   );
-  G.hud();
+  hud();
 }

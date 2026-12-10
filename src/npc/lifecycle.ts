@@ -1,4 +1,8 @@
 // NPC 登場與離場：場上同時 2 位，每位停留 G.npcLife 毫秒（預設 2 分鐘），會沿外環慢慢移動、不時說話
+import { TOPY } from '../scene/ground';
+import { scene } from '../scene/core';
+import { HOSP, JAIL, NR } from '../board/layout';
+import { where } from '../characters/model';
 import * as THREE from 'three';
 import { NPCS } from '../data';
 import { G } from '../core/game';
@@ -18,15 +22,15 @@ export function spawnNPC(): NpcOnBoard {
   const on = npcs.map(n => n.k),
     pool = Object.keys(NPC_DEF).filter(k => !on.includes(k) && k !== spawnNPC.lastGone);
   const k = pool[Math.floor(Math.random() * pool.length)],
-    busyT = new Set([...G.where, ...npcs.map(n => n.t)]);
+    busyT = new Set([...where, ...npcs.map(n => n.t)]);
   let t: number;
   do {
-    t = Math.floor(Math.random() * G.NR);
-  } while (busyT.has(t) || [0, G.JAIL, G.HOSP].includes(t));
+    t = Math.floor(Math.random() * NR);
+  } while (busyT.has(t) || [0, JAIL, HOSP].includes(t));
   const g = makeNPC(k);
   g.position.copy(npcPos(t));
   g.scale.setScalar(0.01);
-  G.scene.add(g);
+  scene.add(g);
   const n: NpcOnBoard = {
     k,
     g,
@@ -56,7 +60,7 @@ export function removeNPC(n: NpcOnBoard): void {
   tween(500, q => {
     g.scale.setScalar(1.55 * (1 - q));
     g.rotation.y += 0.3;
-  }).then(() => G.scene.remove(g));
+  }).then(() => scene.remove(g));
   npcs.splice(npcs.indexOf(n), 1);
   renderNpcBar();
 }
@@ -77,7 +81,7 @@ export async function npcHop(n: NpcOnBoard): Promise<void> {
   n.moving = true;
   const steps = 1 + Math.floor(Math.random() * 2);
   for (let s = 0; s < steps && !n.gone; s++) {
-    let nt = n.t + 1 >= G.NR ? 0 : n.t + 1;
+    let nt = n.t + 1 >= NR ? 0 : n.t + 1;
     const a = n.g.position.clone(),
       b = npcPos(nt);
     n.g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
@@ -111,7 +115,7 @@ export function npcTick(t: number): void {
     }
     if (!n.moving && left > 0) {
       const bob = Math.abs(Math.sin(t * 3)) * 0.06;
-      n.g.position.y = G.TOPY + bob;
+      n.g.position.y = TOPY + bob;
     }
     if (left <= 0) {
       removeNPC(n);

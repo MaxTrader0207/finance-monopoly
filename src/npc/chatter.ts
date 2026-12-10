@@ -1,4 +1,5 @@
 // 玩家閒聊：每 9～18 秒隨機一位角色冒出一句台詞（台詞在 data/characters.json 的 chat）
+import { chars } from '../characters/model';
 import { G } from '../core/game';
 import { PL, ROSTER } from '../core/state';
 
@@ -83,7 +84,7 @@ export function plTalk(): void {
   plTalkAt = performance.now() + 9000 + Math.random() * 9000;
   const i = Math.floor(Math.random() * 4);
   if (i === G.cur && G.busy) return;
-  if (G.chars[i].userData.bub) return;
+  if (chars[i].userData.bub) return;
   const L = ROSTER[PL[i].cid].chat;
   G.bubble(i, L[Math.floor(Math.random() * L.length)], 2300);
 }

@@ -1,0 +1,12 @@
+[
+ "src/scene/core.ts",
+ "src/board/layout.ts",
+ "src/market/companies.ts",
+ "src/scene/ground.ts",
+ "src/scene/buildings.ts",
+ "src/scene/landmarks.ts",
+ "src/scene/park.ts",
+ "src/scene/pedestrians.ts",
+ "src/characters/model.ts",
+ "src/scene/fx.ts"
+]

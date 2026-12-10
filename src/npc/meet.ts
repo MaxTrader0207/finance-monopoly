@@ -1,5 +1,7 @@
 // NPC 相遇效果：福氣哥（紅包或金融卡）、財氣哥（現金 +10%）、倒楣哥（損失現金或手牌）、空頭哥（持股跌 8%）、多頭哥（持股漲 8%）
 // 模擬模式會包裝 npcMeet 做統計，所以其他模組經由 G.npcMeet 呼叫
+import { COMP } from '../market/companies';
+import { chars, hud } from '../characters/model';
 import * as THREE from 'three';
 import { G } from '../core/game';
 import { PL } from '../core/state';
@@ -16,7 +18,7 @@ import type { NpcOnBoard, PlayerIndex } from '../core/types';
 export async function npcMeet(i: PlayerIndex, n: NpcOnBoard): Promise<void> {
   const p = PL[i],
     d = NPC_DEF[n.k],
-    head = G.chars[i].position.clone().add(new THREE.Vector3(0, 2.0, 0)),
+    head = chars[i].position.clone().add(new THREE.Vector3(0, 2.0, 0)),
     human = i === 0 && !G.auto;
   const L = d.lines;
   G.pop(L[Math.floor(Math.random() * L.length)], d.col, n.g.position.clone().add(new THREE.Vector3(0, 3.1, 0)));
@@ -62,26 +64,26 @@ export async function npcMeet(i: PlayerIndex, n: NpcOnBoard): Promise<void> {
       msg = '你沒有持股，空頭哥撲了個空';
     } else {
       bumpPrice(id, -0.08);
-      G.pop(G.COMP[id][0] + ' ▼8%', '#16a34a', head);
-      msg = `${G.COMP[id][0]} 股價下跌 8%`;
+      G.pop(COMP[id][0] + ' ▼8%', '#16a34a', head);
+      msg = `${COMP[id][0]} 股價下跌 8%`;
     }
   } else if (n.k === 'bull') {
     const id = mostHeld(i);
     if (id == null) {
-      const ids = G.COMP.map((_, k) => k).filter(k => floatOf(k) >= 3),
+      const ids = COMP.map((_, k) => k).filter(k => floatOf(k) >= 3),
         id2 = ids[Math.floor(Math.random() * ids.length)];
       if (id2 != null) {
-        give(i, id2, 3, G.COMP[id2][2]);
+        give(i, id2, 3, COMP[id2][2]);
         G.pop('+3 股', '#e5484d', head);
-        msg = `送你 ${G.COMP[id2][0]} 3 股`;
+        msg = `送你 ${COMP[id2][0]} 3 股`;
       } else msg = '市場沒股票可送了';
     } else {
       bumpPrice(id, 0.08);
-      G.pop(G.COMP[id][0] + ' ▲8%', '#e5484d', head);
-      msg = `${G.COMP[id][0]} 股價上漲 8%`;
+      G.pop(COMP[id][0] + ' ▲8%', '#e5484d', head);
+      msg = `${COMP[id][0]} 股價上漲 8%`;
     }
   }
-  const ch = G.chars[i];
+  const ch = chars[i];
   if (ch.userData) ch.userData.react = { type: d.good ? 'happy' : 'sad', t0: performance.now() };
   if (human)
     await ask(
@@ -96,5 +98,5 @@ export async function npcMeet(i: PlayerIndex, n: NpcOnBoard): Promise<void> {
   }
   n.g.userData.arms.forEach((a: THREE.Object3D) => (a.rotation.x = 0));
   if (p.cash < 0) p.cash = 0;
-  G.hud();
+  hud();
 }

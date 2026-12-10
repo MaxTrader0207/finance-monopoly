@@ -15,7 +15,7 @@ function gameParts(): Plugin {
     resolveId(s) { return s === ID ? RID : null; },
     load(id) {
       if (id !== RID) return null;
-      const files = fs.readdirSync(DIR).filter(f => /^\d{2}-.+\.ts$/.test(f)).sort();
+      const files = fs.readdirSync(DIR).filter(f => /^\d{2}[a-z]?-.+\.ts$/.test(f)).sort();
       for (const f of files) this.addWatchFile(path.join(DIR, f));
       return files.map(f => `// ===== src/game/${f} =====\n` + fs.readFileSync(path.join(DIR, f), 'utf8').replace(/^\/\/ @ts-nocheck[^\n]*\n/, '')).join('\n');
     },

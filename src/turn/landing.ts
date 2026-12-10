@@ -1,4 +1,7 @@
 // 落點處理：角色停在一格之後發生的事
+import { BT, BTYPE, COMP, IND } from '../market/companies';
+import { hud, where } from '../characters/model';
+import { TNAME, tiles } from '../board/layout';
 import { quiz } from '../quiz/quiz';
 import { G } from '../core/game';
 import { PL } from '../core/state';
@@ -19,29 +22,29 @@ import type { AskButton, PlayerIndex } from '../core/types';
  */
 export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void> {
   const p = PL[i],
-    tl = G.tiles[G.where[i]],
+    tl = tiles[where[i]],
     t = tl.t,
     bot = i !== 0 || G.auto;
   if (abOf(i) === 'alien' && (t === 'police' || t === 'tax' || t === 'fsc')) {
     G.pop('外星豁免!', '#8b5cf6', head);
-    toast(`${p.name} 踩到${G.TNAME[t]}<small>外星人不受地球法律管轄，什麼事都沒發生～嗶嗶！</small>`, 2000);
+    toast(`${p.name} 踩到${TNAME[t]}<small>外星人不受地球法律管轄，什麼事都沒發生～嗶嗶！</small>`, 2000);
     await wait(900);
     return;
   }
   if (/^c\d/.test(t)) {
     const id = +t.slice(1),
-      c = G.COMP[id],
+      c = COMP[id],
       ch = chairOf[id];
     if (ch === i) {
       await G.buildMenu(i, id, bot);
-      G.hud(i);
+      hud(i);
       return;
     }
     if (ch != null && ch !== i && (p.hold[id] || 0) < FREE_MIN) {
-      const mono = G.COMP.filter((cc, k2) => chairOf[k2] === ch && cc[1] === c[1]).length,
+      const mono = COMP.filter((cc, k2) => chairOf[k2] === ch && cc[1] === c[1]).length,
         mm = mono >= 3 ? 2 : mono === 2 ? 1.5 : 1;
       const x2 = p.tollx2,
-        fee = Math.round(c[2] * G.BT[G.BTYPE[id]].rate * mm * (x2 ? 2 : 1)),
+        fee = Math.round(c[2] * BT[BTYPE[id]].rate * mm * (x2 ? 2 : 1)),
         half = fee / 2,
         held = 100 - floatOf(id);
       p.tollx2 = false;
@@ -54,7 +57,7 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
       });
       G.pop('-$' + (fee + lord), '#e5484d', head);
       toast(
-        `${p.name} 踩到 ${c[0]}<small>付服務費 $${fmt(fee + lord)}${mm > 1 ? `（${PL[ch].name} 壟斷${G.IND[c[1]][1]} ${mono} 家，×${mm}）` : ''}${x2 ? '（過路費加倍！）' : ''}${lord ? `（含包租公加收 $${lord}）` : ''}：一半給董事長 ${PL[ch].name}，一半按持股分給股東</small>`,
+        `${p.name} 踩到 ${c[0]}<small>付服務費 $${fmt(fee + lord)}${mm > 1 ? `（${PL[ch].name} 壟斷${IND[c[1]][1]} ${mono} 家，×${mm}）` : ''}${x2 ? '（過路費加倍！）' : ''}${lord ? `（含包租公加收 $${lord}）` : ''}：一半給董事長 ${PL[ch].name}，一半按持股分給股東</small>`,
         2000,
       );
       await wait(900);
@@ -82,7 +85,7 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
         if (maxQ >= 5) opts.push({ label: '認購 5 股', value: 5 });
         opts.push({ label: `認購 ${maxQ} 股`, value: maxQ, cls: 'pri' });
         q = await ask(
-          c[0] + '（' + G.IND[c[1]][1] + '）',
+          c[0] + '（' + IND[c[1]][1] + '）',
           `<p>現價 <b>$${c[2].toFixed(1)}</b>，現場可用 <b>九折 $${unit.toFixed(1)}</b> 認購，最多 ${cap} 股${p.margin ? '（融資加碼中，先付 6 成）' : ''}。</p>
           <p>董事長：${ch != null ? PL[ch].name + `（${PL[ch].hold[id]} 股）` : '懸缺'}　你目前持有 ${p.hold[id] || 0} 股，市場剩 ${f} 股。</p><p style="font-size:12.5px;color:#8a6b4a">持股達 15 股且最多就能當董事長；持股 5 股以上踩到免付服務費。</p>`,
           opts,
@@ -169,10 +172,10 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
       G.pop((v > 0 ? '+$' : '-$') + Math.abs(v), v > 0 ? '#22b573' : '#e5484d', head);
       toast(`命運：${txt}<small>${v > 0 ? '+' : '-'}$${Math.abs(v)}</small>`, 1800);
     } else {
-      const id = Math.floor(Math.random() * G.COMP.length);
-      if (floatOf(id) >= 3) give(i, id, 3, G.COMP[id][2]);
+      const id = Math.floor(Math.random() * COMP.length);
+      if (floatOf(id) >= 3) give(i, id, 3, COMP[id][2]);
       G.pop('+3 股', '#3b82f6', head);
-      toast(`命運：${txt}<small>${G.COMP[id][0]} 3 股</small>`);
+      toast(`命運：${txt}<small>${COMP[id][0]} 3 股</small>`);
     }
   } else if (t === 'tax') {
     if (p.taxfree) {
@@ -193,6 +196,6 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
     G.pop('休市', '#3b82f6', head);
   }
   // 現金不足：定存 → 賣股 → 仍不足就破產出局
-  await settleDebt(i, G.TNAME[t] || (G.COMP[+t.slice(1)] ? G.COMP[+t.slice(1)][0] + ' 的服務費' : '欠款'));
-  G.hud(i);
+  await settleDebt(i, TNAME[t] || (COMP[+t.slice(1)] ? COMP[+t.slice(1)][0] + ' 的服務費' : '欠款'));
+  hud(i);
 }

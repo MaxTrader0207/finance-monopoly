@@ -1,5 +1,10 @@
 // 回合流程：真人玩家準備、擲骰移動、落點與相遇、回合結束換人、收盤結算、遊戲結束
 // closeDay／gameOver／endTurn 會被其他片段包裝（走勢圖、商品、模擬模式、勝利動畫），所以彼此呼叫一律經由 G
+import { tileMeshes } from '../scene/ground';
+import { FORK } from '../board/layout';
+import { chars, hud, spot, where } from '../characters/model';
+import { drawBoard, indexHist } from '../scene/landmarks';
+import { COMP } from '../market/companies';
 import { npcs } from '../npc/lifecycle';
 import { landOn } from './landing';
 import { aip } from '../ai/difficulty';
@@ -26,11 +31,11 @@ export async function closeDay(): Promise<void> {
   const before = PL.map((_, i) => stockVal(i)),
     idx0 = indexNow(),
     n = G.nextNews;
-  G.COMP.forEach(c => (c[3] = c[2]));
+  COMP.forEach(c => (c[3] = c[2]));
   applyNews(n);
   const idx1 = indexNow();
-  G.indexHist.push(idx1);
-  G.drawBoard();
+  indexHist.push(idx1);
+  drawBoard();
   const up = idx1 > idx0,
     notes: string[] = [];
   PL.forEach((p, i) => {
@@ -85,11 +90,11 @@ export async function closeDay(): Promise<void> {
       p.crypto = 0;
     }
     p.shorts.forEach(o => {
-      const pnl = Math.round((o.p0 - G.COMP[o.id][2]) * o.q);
+      const pnl = Math.round((o.p0 - COMP[o.id][2]) * o.q);
       p.cash += pnl;
       if (i === 0)
         notes.push(
-          `放空 ${G.COMP[o.id][0]} ${o.q} 股（$${o.p0.toFixed(1)} → $${G.COMP[o.id][2].toFixed(1)}）：${pnl >= 0 ? '賺 $' + fmt(pnl) : '賠 $' + fmt(-pnl)}`,
+          `放空 ${COMP[o.id][0]} ${o.q} 股（$${o.p0.toFixed(1)} → $${COMP[o.id][2].toFixed(1)}）：${pnl >= 0 ? '賺 $' + fmt(pnl) : '賠 $' + fmt(-pnl)}`,
         );
     });
     p.shorts = [];
@@ -109,7 +114,7 @@ export async function closeDay(): Promise<void> {
   G.day++;
   G.sfx('bell');
   G.marketMood = up ? 'bull' : 'bear';
-  G.hud(0);
+  hud(0);
   await ask(
     `第 ${G.day - 1} 日收盤`,
     `<p class="qq">「${n.t}」</p><p>${effectText(n.e)}</p><p>大盤指數 <b>${idx0.toLocaleString()}</b> → <b class="${up ? 'up' : 'dn'}">${idx1.toLocaleString()}（${up ? '+' : ''}${((idx1 / idx0 - 1) * 100).toFixed(2)}%）</b></p>${notes.length ? '<div class="exp">' + notes.join('<br>') + '</div>' : ''}`,
@@ -159,7 +164,7 @@ export function readyHuman(): void {
   G.busy = false;
   PL[0].orders = abOf(0) === 'trade' ? 4 : 3;
   PL[0].gachaUsed = false;
-  G.hud(0);
+  hud(0);
   G.LS.set('fm_auto', G.gameSnap());
   G.trySave(true);
   (G.$('go') as HTMLButtonElement).disabled = false;
@@ -175,9 +180,9 @@ export async function turn(): Promise<void> {
   (G.$('go') as HTMLButtonElement).disabled = true;
   const i = G.cur,
     p = PL[i],
-    ch = G.chars[i];
+    ch = chars[i];
   G.follow = ch;
-  G.hud(i);
+  hud(i);
   await wait(400);
   if (i !== 0 || G.auto) await aiPre(i);
   const head0 = () => ch.position.clone().add(new THREE.Vector3(0, 2.0, 0));
@@ -196,7 +201,7 @@ export async function turn(): Promise<void> {
       p.cash -= 500;
       G.pop('-$500 保釋', '#e5484d', head0());
       toast(`${p.name} 付保釋金出獄`);
-      G.hud(i);
+      hud(i);
       await wait(700);
     } else {
       G.pop('關禁閉…', '#7c8796', head0());
@@ -247,7 +252,7 @@ export async function turn(): Promise<void> {
   const met: NpcOnBoard[] = [],
     metP = new Set<PlayerIndex>();
   for (let s = 0; s < n; s++) {
-    if (G.where[i] === G.FORK)
+    if (where[i] === FORK)
       route =
         i === 0 && !G.auto
           ? await ask(
@@ -261,9 +266,9 @@ export async function turn(): Promise<void> {
           : Math.random() < 0.5
             ? 'short'
             : 'ring';
-    const nt = next(G.where[i], route),
+    const nt = next(where[i], route),
       a = ch.position.clone(),
-      b = G.spot(i, nt);
+      b = spot(i, nt);
     ch.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
     await tween(280, k => {
       ch.position.lerpVectors(a, b, k);
@@ -272,14 +277,14 @@ export async function turn(): Promise<void> {
       ch.scale.set(1.35, 1.35 * sq, 1.35);
     });
     G.sfx('hop');
-    const tg = G.tileMeshes[nt];
+    const tg = tileMeshes[nt];
     tween(200, k => (tg.position.y = 0.4 - Math.sin(k * Math.PI) * 0.08));
-    G.where[i] = nt;
+    where[i] = nt;
     npcs.forEach(nn => {
       if (nn.t === nt && !met.includes(nn)) met.push(nn);
     });
     PL.forEach((_, j) => {
-      if (j !== i && !PL[j].out && G.where[j] === nt) metP.add(j);
+      if (j !== i && !PL[j].out && where[j] === nt) metP.add(j);
     });
     if (nt === 0) {
       if (p.nosalary) {
@@ -332,8 +337,8 @@ export async function endTurn(i: PlayerIndex): Promise<void> {
     if (G.day > G.MAXDAY) return G.gameOver();
   }
   G.SPD = G.baseSpd() * (G.cur !== 0 && G.SET.aiFast ? 0.4 : 1);
-  G.follow = G.chars[G.cur];
-  G.hud(G.cur);
+  G.follow = chars[G.cur];
+  hud(G.cur);
   if (G.cur === 0) readyHuman();
   else {
     G.busy = false;

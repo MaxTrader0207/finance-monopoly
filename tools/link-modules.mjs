@@ -7,7 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 const ROOT = new URL('..', import.meta.url).pathname;
-const MOD_DIRS = ['core', 'board', 'market', 'turn', 'cards', 'ai', 'characters', 'ui', 'quiz', 'npc'];
+const MOD_DIRS = ['core', 'board', 'market', 'turn', 'cards', 'ai', 'characters', 'ui', 'quiz', 'npc', 'scene'];
+// 載入時會執行程式的模組（依原本順序）：前面的模組不能直接 import 後面的，改經由 G
+const ORDER = JSON.parse(fs.readFileSync(ROOT + 'tools/load-order.json', 'utf8'));
+const later = (from, to) => ORDER.includes(from) && ORDER.includes(to) && ORDER.indexOf(to) > ORDER.indexOf(from);
 const write = process.argv.includes('--write');
 // 會被串接片段重新指派（包裝）的函式：一律經由 G 取得最新版本
 const WRAPPED = new Set(JSON.parse(fs.readFileSync(ROOT + 'tools/wrapped.json', 'utf8')));
@@ -26,7 +29,7 @@ const stillG = new Set(), setters = new Set();
 for (const f of files) {
   let s = fs.readFileSync(ROOT + f, 'utf8'); const add = {};
   s = s.replace(/\bG\.([A-Za-z_$][\w$]*)/g, (m, nm) => {
-    if (exportsOf[nm] && !WRAPPED.has(nm)) { if (exportsOf[nm] !== f) (add[exportsOf[nm]] ||= new Set()).add(nm); return nm; }
+    if (exportsOf[nm] && !WRAPPED.has(nm) && !later(f, exportsOf[nm])) { if (exportsOf[nm] !== f) (add[exportsOf[nm]] ||= new Set()).add(nm); return nm; }
     stillG.add(nm); return m; });
   for (const m of s.matchAll(/\bG\.([A-Za-z_$][\w$]*)\s*(?:[+\-*/]?=(?!=)|\+\+|--)/g)) setters.add(m[1]);
   for (const [fl, nms] of Object.entries(add)) {

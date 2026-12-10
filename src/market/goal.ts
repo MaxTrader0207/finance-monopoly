@@ -1,4 +1,5 @@
 // 破關條件：四種獲勝方式、局長、開新局設定畫面、目標進度列
+import { COMP } from './companies';
 import { AIP } from '../ai/difficulty';
 import { ask } from '../ui/dialog';
 import { PL } from '../core/state';
@@ -42,7 +43,7 @@ export const MODES: Record<ModeKey, GameMode> = {
     desc: '誰最先當上指定數量公司的董事長就立刻獲勝（持股 15 股以上且最多）；時間到都沒人達標，就比淨值。',
     goal: [3, 5, 7],
     unit: v => v + ' 席',
-    val: i => G.COMP.filter((_, id) => chairOf[id] === i).length,
+    val: i => COMP.filter((_, id) => chairOf[id] === i).length,
   },
   quiz: {
     icon: '📚',

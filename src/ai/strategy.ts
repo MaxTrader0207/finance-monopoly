@@ -1,5 +1,10 @@
 // 電腦對手策略：擲骰前要做的事、特殊卡打誰、金融卡何時用、遙控骰子要擲幾點
 // 積極程度由難度設定 aip()（溫和／標準／積極）控制
+import { NR, tiles } from '../board/layout';
+import { chars, hud, where } from '../characters/model';
+import { compTex } from '../scene/ground';
+import { placeBuilding } from '../scene/buildings';
+import { BT, BTYPE, COMP, IND } from '../market/companies';
 import { NPC_DEF, npcs } from '../npc/lifecycle';
 import { say } from '../ui/dialog';
 import { PL, ROSTER } from '../core/state';
@@ -43,35 +48,35 @@ export async function aiPre(i: PlayerIndex): Promise<void> {
       .map(Number)
       .filter(id => chairOf[id] !== i && floatOf(id) >= 5 && p.hold[id] + 5 >= CHAIR_MIN - 5)
       .sort((a, b) => p.hold[b] - p.hold[a]);
-    const id = near.length ? near[0] : Math.floor(Math.random() * G.COMP.length);
-    const cost = G.COMP[id][2] * 5 * (1 + feeOf(p)),
-      lo = Math.round(G.COMP[id][2] * 5 * 0.6);
+    const id = near.length ? near[0] : Math.floor(Math.random() * COMP.length);
+    const cost = COMP[id][2] * 5 * (1 + feeOf(p)),
+      lo = Math.round(COMP[id][2] * 5 * 0.6);
     if (floatOf(id) >= 5 && p.cash > cost + 1200) {
       p.cash -= cost;
-      give(i, id, 5, G.COMP[id][2]);
+      give(i, id, 5, COMP[id][2]);
     } else if (floatOf(id) >= 5 && near.length && p.cash > cost - lo + 300 && loanRoom(i) >= lo && Math.random() < aip().lev) {
       p.loan += lo;
       p.cash -= cost - lo;
-      give(i, id, 5, G.COMP[id][2]);
-      toast(`${p.name} 融資買進 ${G.COMP[id][0]} 5 股<small>借款 $${fmt(lo)}，目前借款 $${fmt(p.loan)}</small>`, 1600);
+      give(i, id, 5, COMP[id][2]);
+      toast(`${p.name} 融資買進 ${COMP[id][0]} 5 股<small>借款 $${fmt(lo)}，目前借款 $${fmt(p.loan)}</small>`, 1600);
     }
   }
   G.aiProd(i);
   // 電腦也會在行情頁擴建自己當董事長的公司
   if (Math.random() < aip().build) {
-    const mine = G.COMP.map((_, k) => k)
-      .filter(k => chairOf[k] === i && G.BTYPE[k] < 3)
-      .sort((a, b) => G.COMP[b][2] - G.COMP[a][2]);
+    const mine = COMP.map((_, k) => k)
+      .filter(k => chairOf[k] === i && BTYPE[k] < 3)
+      .sort((a, b) => COMP[b][2] - COMP[a][2]);
     for (const id of mine) {
-      const ups = [3, 2, 1].filter(u => u > G.BTYPE[id] && p.cash - G.buildCost(id, u) > 1200);
+      const ups = [3, 2, 1].filter(u => u > BTYPE[id] && p.cash - G.buildCost(id, u) > 1200);
       if (ups.length) {
         const u = ups[0],
           cost = G.buildCost(id, u);
         p.cash -= cost;
-        G.BTYPE[id] = u;
-        G.placeBuilding(id, true);
-        G.compTex[id].userData.redraw && G.compTex[id].userData.redraw();
-        toast(`${p.name} 把 ${G.COMP[id][0]} 改建成${G.BT[u].name}<small>租金變成 股價 × ${G.BT[u].rate}</small>`, 1800);
+        BTYPE[id] = u;
+        placeBuilding(id, true);
+        compTex[id].userData.redraw && compTex[id].userData.redraw();
+        toast(`${p.name} 把 ${COMP[id][0]} 改建成${BT[u].name}<small>租金變成 股價 × ${BT[u].rate}</small>`, 1800);
         break;
       }
     }
@@ -95,7 +100,7 @@ export const TAUNT: (string[] | undefined)[] = [
 /** 電腦出特殊卡前喊一句角色專屬的嘲諷台詞 */
 export const taunt = (i: PlayerIndex): void => {
   const L = ROSTER[PL[i].cid].taunt;
-  if (L) G.pop(L[Math.floor(Math.random() * L.length)], PL[i].col, G.chars[i].position.clone().add(new THREE.Vector3(0, 2.7, 0)));
+  if (L) G.pop(L[Math.floor(Math.random() * L.length)], PL[i].col, chars[i].position.clone().add(new THREE.Vector3(0, 2.7, 0)));
 };
 
 // 特殊卡打誰、用哪張的分數
@@ -114,12 +119,12 @@ export function atkScore(i: PlayerIndex, k: CardKey, t: PlayerIndex): number {
   if (k === 'steal') s += q.cards.length * 6;
   if (k === 'rumor') {
     const id = mostHeld(t);
-    s += id != null ? (q.hold[id] * G.COMP[id][2]) / 150 : 0;
+    s += id != null ? (q.hold[id] * COMP[id][2]) / 150 : 0;
   }
   if (k === 'takeover') s += 22;
   if (k === 'swap') {
-    const d = (G.where[t] - G.where[i] + G.NR) % G.NR;
-    s += G.where[t] < G.NR && G.where[i] < G.NR && d > 3 && d < G.NR / 2 ? 12 : -30;
+    const d = (where[t] - where[i] + NR) % NR;
+    s += where[t] < NR && where[i] < NR && d > 3 && d < NR / 2 ? 12 : -30;
   }
   if (k === 'banana') s += 6;
   if (k === 'nosalary') s += 8;
@@ -130,13 +135,13 @@ export function atkScore(i: PlayerIndex, k: CardKey, t: PlayerIndex): number {
   if (k === 'traffic') s += 7;
   if (k === 'nocard') s += q.cards.filter(c => !CARD[c].passive).length * 5;
   if (k === 'nobuy') s += 6;
-  if (k === 'sendstart') s += G.where[t] < G.NR && G.where[t] > G.NR * 0.6 ? 4 : 14;
+  if (k === 'sendstart') s += where[t] < NR && where[t] > NR * 0.6 ? 4 : 14;
   if (k === 'magnet') s += 2;
   if (k === 'discard') s += q.cards.length * 5;
   if (k === 'copy') s += q.cards.length * 4;
   if (k === 'dumpstock' || k === 'crashind') {
     const id = mostHeld(t);
-    s += id != null ? (q.hold[id] * G.COMP[id][2]) / 160 : 0;
+    s += id != null ? (q.hold[id] * COMP[id][2]) / 160 : 0;
     if (k === 'crashind' && id != null && (PL[i].hold[id] || 0) > 0) s -= 10;
   }
   if (k === 'demolish') s += 25;
@@ -166,20 +171,20 @@ export async function aiAttack(i: PlayerIndex, onlyT?: PlayerIndex | null, why?:
   });
   if (!best) return false;
   const B = best;
-  G.follow = G.chars[B.t];
+  G.follow = chars[B.t];
   if (why) toast(`${why}<small>${p.name} 對 ${PL[B.t].name} 出手！</small>`, 1500);
   taunt(i);
   await wait(why ? 800 : 400);
   await G.useCard(i, B.n, B.t);
   await wait(500);
-  G.follow = G.chars[G.cur];
+  G.follow = chars[G.cur];
   return true;
 }
 
 // 骰子落點評分（給遙控骰子用）
 /** 骰子落點評分（給遙控骰子用）：NPC、自己的公司、獎勵格加分，罰款格扣分 */
 export function tileScore(i: PlayerIndex, t: number): number {
-  const tl = G.tiles[t],
+  const tl = tiles[t],
     ty = tl.t;
   let s = 0;
   const nn = npcs.find(n => n.t === t);
@@ -188,7 +193,7 @@ export function tileScore(i: PlayerIndex, t: number): number {
     const id = +ty.slice(1),
       ch = chairOf[id];
     if (ch === i) s += 40;
-    else if (ch != null && (PL[i].hold[id] || 0) < FREE_MIN) s -= (G.COMP[id][2] * G.BT[G.BTYPE[id]].rate) / 20;
+    else if (ch != null && (PL[i].hold[id] || 0) < FREE_MIN) s -= (COMP[id][2] * BT[BTYPE[id]].rate) / 20;
     else s += 15;
   } else
     s +=
@@ -200,7 +205,7 @@ export function tileScore(i: PlayerIndex, t: number): number {
 
 /** 遙控骰子：1～6 點裡落點分數最高的點數 */
 export function bestDice(i: PlayerIndex): { n: number; sc: number } {
-  let t = G.where[i],
+  let t = where[i],
     best = 4,
     bs = -1e9;
   for (let n = 1; n <= 6; n++) {
@@ -217,7 +222,7 @@ export function bestDice(i: PlayerIndex): { n: number; sc: number } {
 /** 下一則收盤新聞對大盤的平均影響（內線消息用） */
 export function newsBias(): number {
   const e = G.nextNews.e as Partial<Record<string, number>>,
-    inds = Object.keys(G.IND);
+    inds = Object.keys(IND);
   return (e.all || 0) + inds.reduce((s, k) => s + (e[k] || 0), 0) / inds.length;
 }
 
@@ -251,7 +256,7 @@ export async function aiFinCards(i: PlayerIndex): Promise<void> {
       p.fixed = b.n;
       say(i, '遙控骰子！');
       toast(`${p.name} 使用金融卡<small>遙控骰子：指定擲出 ${b.n} 點</small>`);
-      G.hud();
+      hud();
     } else {
       await G.useCard(i, n);
       toast(`${p.name} 使用金融卡<small>${CARD[k].name}</small>`);

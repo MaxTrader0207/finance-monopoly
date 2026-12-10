@@ -1,4 +1,8 @@
 // 股市經濟：交易成本、流通股數、持股市值與淨值、融資與斷頭、大盤指數、董事長、買賣股票
+import { flagOf } from '../scene/buildings';
+import { INDEX_BASE } from '../scene/landmarks';
+import { chars, hud } from '../characters/model';
+import { COMP, INIT } from './companies';
 import { ask, say } from '../ui/dialog';
 import { PL, ROSTER } from '../core/state';
 import * as THREE from 'three';
@@ -19,7 +23,7 @@ export const feeOf = (p: Player): number => (p.nofee || (ROSTER[p.cid] && ROSTER
 export const floatOf = (id: CompanyId): number => 100 - PL.reduce((s, p) => s + (p.hold[id] || 0), 0);
 
 /** 持股市值 */
-export const stockVal = (i: PlayerIndex): number => Object.entries(PL[i].hold).reduce((s, [id, q]) => s + q * G.COMP[+id][2], 0);
+export const stockVal = (i: PlayerIndex): number => Object.entries(PL[i].hold).reduce((s, [id, q]) => s + q * COMP[+id][2], 0);
 
 /** 淨值＝現金＋定存＋股票－融資借款＋期貨／公債／泡泡幣 */
 export const worth = (i: PlayerIndex): number => PL[i].cash + PL[i].dep + stockVal(i) - PL[i].loan + G.prodVal(i);
@@ -43,13 +47,13 @@ export async function marginCall(i: PlayerIndex): Promise<void> {
   Object.keys(p.hold).forEach(id => {
     const q = p.hold[id];
     sellShares(i, +id, q);
-    p.cash -= Math.round(G.COMP[+id][2] * q * 0.15);
+    p.cash -= Math.round(COMP[+id][2] * q * 0.15);
   });
   p.cash -= p.loan;
   const debt = p.loan;
   p.loan = 0;
   G.sfx('ng');
-  G.pop('斷頭!', '#e5484d', G.chars[i].position.clone().add(new THREE.Vector3(0, 2.2, 0)));
+  G.pop('斷頭!', '#e5484d', chars[i].position.clone().add(new THREE.Vector3(0, 2.2, 0)));
   toast(
     `💥 ${p.name} 融資斷頭<small>維持率只剩 ${Math.round(ratio * 100)}%，股票 $${fmt(sv)} 全部被以 85 折強制賣出，償還借款 $${fmt(debt)}</small>`,
     2600,
@@ -61,11 +65,11 @@ export async function marginCall(i: PlayerIndex): Promise<void> {
       [{ label: '知道了', value: 1, cls: 'pri' }],
       { hd: 'q' },
     );
-  G.hud();
+  hud();
 }
 
 /** 目前的大盤指數（各股相對開局的平均漲跌 × 基準點） */
-export const indexNow = (): number => Math.round((G.COMP.reduce((s, c, k) => s + c[2] / G.INIT[k], 0) / G.COMP.length) * G.INDEX_BASE);
+export const indexNow = (): number => Math.round((COMP.reduce((s, c, k) => s + c[2] / INIT[k], 0) / COMP.length) * INDEX_BASE);
 
 /** 每家公司的董事長（玩家編號；沒有則為 null／undefined） */
 export const chairOf: (PlayerIndex | null | undefined)[] = [];
@@ -87,11 +91,11 @@ export function updateChair(id: CompanyId, quiet?: boolean): void {
   let now: PlayerIndex | null | undefined =
     bq < CHAIR_MIN ? null : tie && old != null && (PL[old].hold[id] || 0) === bq ? old : tie ? (old ?? best) : best;
   chairOf[id] = now;
-  const fo = G.flagOf[id];
+  const fo = flagOf[id];
   fo.pole.visible = fo.f.visible = now != null;
   if (now != null) fo.f.material.color.set(PL[now].col);
   if (!quiet && now !== old && now != null) {
-    say(now, PL[now].name + ' 成為 ' + G.COMP[id][0] + ' 董事長！');
+    say(now, PL[now].name + ' 成為 ' + COMP[id][0] + ' 董事長！');
   }
 }
 
@@ -109,7 +113,7 @@ export function sellShares(i: PlayerIndex, id: CompanyId, q: number): number {
     have = p.hold[id] || 0;
   q = Math.min(q, have);
   if (q < 1) return 0;
-  const got = G.COMP[id][2] * q * (1 - feeOf(p) - TAX);
+  const got = COMP[id][2] * q * (1 - feeOf(p) - TAX);
   p.cost[id] = ((p.cost[id] || 0) * (have - q)) / have;
   p.hold[id] = have - q;
   if (!p.hold[id]) {
