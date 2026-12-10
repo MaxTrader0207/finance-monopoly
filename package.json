@@ -19,6 +19,7 @@
     "@types/node": "^26.6.11",
     "@types/three": "0.160.0",
     "acorn": "^8.19.0",
+    "prettier": "^3.10.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vite-plugin-singlefile": "^2.3.4"

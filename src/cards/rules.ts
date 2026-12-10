@@ -1,0 +1,49 @@
+// 由 src/game/ 搬出的獨立模組；仍在串接片段裡的名稱透過 G（src/core/game.ts）存取
+import { G } from '../core/game';
+import { ATK_KEYS, CARD, FIN_KEYS, HAND_MAX } from './catalog';
+
+// 公平開局：每人起始淨值相同（$9,000）＝ 一家當董事長的公司 20 股＋另一家 8 股＋現金，手牌 2 張金融卡＋1 張特殊卡
+export const START_WORTH = 9000;
+
+export function dealStart() {
+  G.PL.forEach(p => { p.hold = {}; p.cost = {}; });
+  const ids = G.COMP.map((_, id) => id).sort(() => Math.random() - 0.5), mid = ids.filter(id => G.COMP[id][2] >= 40 && G.COMP[id][2] <= 90).slice(0, 4), rest = ids.filter(id => !mid.includes(id)).slice(0, 4);
+  G.PL.forEach((p, i) => { [[mid[i], 20], [rest[i], 8]].forEach(([id, q]) => { p.hold[id] = q; p.cost[id] = q * G.COMP[id][2]; });
+    p.cash = Math.round(START_WORTH - G.stockVal(i));
+    const fin = FIN_KEYS.filter(k => !CARD[k].passive); p.cards = [0, 1].map(() => fin[Math.floor(Math.random() * fin.length)]).concat(ATK_KEYS[Math.floor(Math.random() * ATK_KEYS.length)]); });
+  G.COMP.forEach((_, id) => G.updateChair(id, true));
+}
+
+export function drawCard(i, kind = 'fin') { const pool = kind === 'atk' ? ATK_KEYS : FIN_KEYS, k = pool[Math.floor(Math.random() * pool.length)]; if (G.PL[i].cards.length < HAND_MAX) G.PL[i].cards.push(k); return k; }
+
+export const canAct = () => G.cur === 0 && G.waiting && !G.busy && !G.auto && !G.PL[0].frozen;
+
+export const others = i => G.PL.map((_, k) => k).filter(k => k !== i && !G.PL[k].out);
+
+export const mostHeld = t => { let best = null, bv = 0; Object.entries(G.PL[t].hold).forEach(([id, q]) => { const v = q * G.COMP[id][2]; if (v > bv) { bv = v; best = +id; } }); return best; };
+
+// 卡片現在能不能用（t：目標，沒給就只檢查自己這邊）
+export function cardOk(i, k, t) {
+  const p = G.PL[i], c = CARD[k];
+  if (c.passive) return '被動卡放在手上就會自動生效，不需要主動使用。';
+  if ((k === 'call' || k === 'put' || k === 'crypto') && p.cash < 300) return '現金不足 $300。';
+  if (k === 'bond' && p.cash < 500) return '現金不足 $500。';
+  if (k === 'buyback' && !Object.keys(p.hold).length) return '你還沒有持股。';
+  if (t == null) return '';
+  const q = G.PL[t];
+  if (k === 'steal' && !q.cards.length) return q.name + ' 手上沒有卡片。';
+  if (k === 'rumor' && mostHeld(t) == null) return q.name + ' 沒有持股。';
+  if (k === 'takeover') { const ids = Object.keys(q.hold).filter(id => q.hold[id] >= 3); if (!ids.length) return q.name + ' 沒有任何一家持股達 3 股。'; if (!ids.some(id => p.cash >= G.COMP[id][2] * 3)) return '你的現金付不起收購股款。'; }
+  if ((k === 'police') && q.jail) return q.name + ' 已經在監獄裡了。';
+  if ((k === 'robin' || k === 'treat' || k === 'deptax') && G.abOf(t) === 'rich') return q.name + ' 有家族信託保護，這張卡對她無效。';
+  if (k === 'robin' && q.cash <= p.cash) return q.name + ' 的現金沒有比你多。';
+  if (k === 'deptax' && !(q.dep > 0)) return q.name + ' 沒有定存。';
+  if ((k === 'discard' || k === 'copy') && !q.cards.length) return q.name + ' 手上沒有卡片。';
+  if (k === 'copy' && p.cards.length >= HAND_MAX) return '你的手牌已滿。';
+  if ((k === 'dumpstock' || k === 'crashind') && mostHeld(t) == null) return q.name + ' 沒有持股。';
+  if (k === 'demolish' && !G.COMP.some((_, id) => G.chairOf[id] === t && G.BTYPE[id] > 0)) return q.name + ' 沒有可以拆的建築（要當董事長且不是店面）。';
+  if (k === 'voidpos' && !(q.opts.length || q.shorts.length || q.crypto || q.bet)) return q.name + ' 沒有進行中的部位。';
+  if (k === 'magnet' && G.where[t] === G.where[i]) return '你們已經在同一格了。';
+  if ((k === 'virus') && q.hosp) return q.name + ' 已經在住院了。';
+  return '';
+}

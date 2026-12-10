@@ -1,0 +1,33 @@
+// 遊戲共用的領域型別（玩家、公司、選項…）
+import type cardsJson from '../data/cards.json';
+import type { AbilityKey, Building, Character, IndustryKey, Npc } from '../data/types';
+export type { AbilityKey, Building, Character, IndustryKey, Npc };
+
+/** 卡牌代號（取自 data/cards.json 的鍵） */
+export type CardKey = keyof typeof cardsJson;
+/** 公司：[名稱, 產業, 目前股價, 開局股價] */
+export type Company = [name: string, industry: IndustryKey, price: number, initPrice: number];
+export type CompanyId = number;
+/** 玩家編號 0~3（0 為真人玩家） */
+export type PlayerIndex = number;
+
+export interface ShortPosition { id: CompanyId; p0: number; q: number }
+export interface BondCard { due: number }
+export interface Player {
+  cid: number; name: string; col: string;
+  cash: number; dep: number; loan: number;
+  hold: Record<CompanyId, number>; cost: Record<CompanyId, number>;
+  cards: CardKey[]; opts: ('call' | 'put')[]; shorts: ShortPosition[]; bonds: BondCard[];
+  crypto: number; bet: unknown; fixed: number; orders: number; streak: number; qok: number;
+  guard: boolean; margin: boolean; double: boolean; nofee: boolean; taxfree: boolean; quizx2: boolean; nosalary: boolean;
+  one: boolean; nobuy: boolean; quizfail: boolean; tollx2: boolean; out: boolean; gachaUsed: boolean;
+  frozen: number; jail: number; hosp: number; slow: number; nocard: number;
+  fut: number; futM: number; bondU: number; coin: number; futPnl: number;
+}
+export interface Tile { t: string; xy: [number, number]; bridge?: boolean }
+export interface NpcOnBoard { k: string; t: number }
+export interface News { t: string; e: Partial<Record<IndustryKey | 'all', number>> }
+/** 電腦難度設定 */
+export interface AiProfile { name: string; build: number; lev: number; atk: number; max: number; enc: number; rea: number; bias: number; fin: number; quiz: number }
+export interface AskButton<T> { label: string; value: T; cls?: string; dis?: boolean }
+export interface AskOptions { hd?: string; timeoutValue?: unknown; [k: string]: unknown }

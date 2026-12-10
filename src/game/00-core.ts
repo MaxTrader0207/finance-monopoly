@@ -4,8 +4,74 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { INDUSTRIES, BUILDINGS, COMPANIES, NEWS_DATA, CARDS, QUIZ_DATA, CHARACTERS, NPCS, CAMPAIGN } from '/src/data/index.ts';
+import * as CardsModule from '/src/cards/index.ts';
+import * as AiModule from '/src/ai/index.ts';
+import { bindGame } from '/src/core/game.ts';
+// 已搬成獨立模組的程式：在這裡取出成共用名稱，其餘片段照舊使用
+const { CARD, CARD_KEYS, FIN_KEYS, ATK_KEYS, HAND_MAX, cardSvg, cardBg, cardTag, START_WORTH, dealStart, drawCard, canAct, others, mostHeld, cardOk, attack, pickCompany, bumpPrice, warp, sendTo, payMed, renderHand, cardMenu } = CardsModule;
+let useCard = CardsModule.useCard;   // 模擬模式會包裝這個函式，所以用 let
+const { aiPre, TAUNT, taunt, atkScore, aiAttack, tileScore, bestDice, newsBias, aiFinCards } = AiModule;
 
 const $ = id => document.getElementById(id);
+// 讓獨立模組透過 G 即時存取串接片段裡的共用變數與函式（見 src/core/game.ts）
+bindGame({
+  get $() { return $; },
+  get BT() { return BT; },
+  get BTYPE() { return BTYPE; },
+  get CHAIR_MIN() { return CHAIR_MIN; },
+  get COMP() { return COMP; },
+  get FREE_MIN() { return FREE_MIN; },
+  get HOSP() { return HOSP; },
+  get IND() { return IND; },
+  get JAIL() { return JAIL; },
+  get NPC_DEF() { return NPC_DEF; },
+  get NR() { return NR; },
+  get PL() { return PL; },
+  get ROSTER() { return ROSTER; },
+  get abOf() { return abOf; },
+  get aiProd() { return aiProd; },
+  get aip() { return aip; },
+  get ask() { return ask; },
+  get auto() { return auto; },
+  get balloonDay() { return balloonDay; },
+  get buildCost() { return buildCost; },
+  get busy() { return busy; },
+  get chairOf() { return chairOf; },
+  get chars() { return chars; },
+  get compTex() { return compTex; },
+  get cur() { return cur; },
+  get day() { return day; },
+  get drawBoard() { return drawBoard; },
+  get effectText() { return effectText; },
+  get feeOf() { return feeOf; },
+  get floatOf() { return floatOf; },
+  get fmt() { return fmt; },
+  get follow() { return follow; }, set follow(v) { follow = v; },
+  get give() { return give; },
+  get hud() { return hud; },
+  get loanRoom() { return loanRoom; },
+  get marketMood() { return marketMood; },
+  get next() { return next; },
+  get nextNews() { return nextNews; },
+  get npcs() { return npcs; },
+  get placeBuilding() { return placeBuilding; },
+  get pop() { return pop; },
+  get say() { return say; },
+  get sellShares() { return sellShares; },
+  get sfx() { return sfx; },
+  get spot() { return spot; },
+  get stockVal() { return stockVal; },
+  get tiles() { return tiles; },
+  get toast() { return toast; },
+  get tween() { return tween; },
+  get updateChair() { return updateChair; },
+  get useCard() { return useCard; },
+  get useFacility() { return useFacility; },
+  get wait() { return wait; },
+  get waiting() { return waiting; },
+  get where() { return where; },
+  get worth() { return worth; }
+});
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { $('err').style.display = 'flex'; throw e; }
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
