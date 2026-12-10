@@ -21,6 +21,9 @@
   "include": [
     "src/data",
     "src/core",
+    "src/board",
+    "src/market",
+    "src/turn",
     "src/cards",
     "src/ai",
     "src/main.ts",

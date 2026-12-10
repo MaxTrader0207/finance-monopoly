@@ -4,7 +4,7 @@ Wei Studio 開發中的 3D 卡通小鎮金融大富翁：買股票當董事長�
 
 - 技術：Three.js 0.160 + Vite + TypeScript
 - 建置結果：**單一 HTML 檔**（`dist/index.html`），雙擊或放到任何網頁空間就能玩
-- 目前版本：v0.8（第 3 階段重構：由單一 HTML 檔拆成模組與資料檔；卡牌與 AI 已是有型別的獨立模組）
+- 目前版本：v0.8（第 3 階段重構：由單一 HTML 檔拆成模組與資料檔；工具、股市、回合、卡牌、AI 已是有型別的獨立模組）
 
 ## 快速開始
 
@@ -25,14 +25,19 @@ src/styles/*.css        樣式
 src/data/*.json         ★ 遊戲內容資料（改這裡就能加內容）
 src/data/types.ts       資料格式的型別定義
 src/data/index.ts       讀入 JSON 並套上型別
-src/core/               共用型別（types.ts）與共用狀態存取點 G（game.ts）
-src/cards/              ★ 卡牌模組（TypeScript 嚴格模式）
-src/ai/                 ★ 電腦對手模組（TypeScript 嚴格模式）
+src/core/               共用型別（types.ts）、共用狀態存取點 G（game.ts）、小工具（util.ts）
+src/board/              ★ 地圖路徑（外環與捷徑）
+src/market/             ★ 股市：持股、董事長、融資（economy）、收盤新聞（news）、破關條件（goal）
+src/turn/               ★ 回合流程：擲骰移動、回合結束、收盤結算、遊戲結束
+src/cards/              ★ 卡牌模組
+src/ai/                 ★ 電腦對手模組
 src/game/NN-*.ts        其餘遊戲主程式（依檔名順序串接執行，逐步搬成模組中）
 scripts/validate-data.mjs  資料檢查
 tests/                  自動測試（Playwright）
 tools/migrate.mjs       一次性遷移工具（由舊版單檔拆出，僅供追溯）
-tools/extract-module.mjs 把 src/game/ 裡的宣告搬成獨立模組的工具
+tools/extract-module.mjs 把 src/game/ 裡的宣告搬成獨立模組
+tools/link-modules.mjs  模組之間改成直接 import，並檢查 Game 介面
+tools/gen-glue.mjs      產生 00-core.ts 裡的模組銜接與 bindGame 程式
 legacy/                 重構前的單檔版本（對照用）
 ```
 
@@ -46,13 +51,13 @@ legacy/                 重構前的單檔版本（對照用）
 | 03～07 | 地面運河、建築、世界地標、中央金融樂園、島上行人 |
 | 08-characters | Q 版角色模型與頭像 |
 | 09-dice-camera | 骰子、浮動文字、鏡頭跟隨 |
-| 10-rules-market | 破關條件、行情、持股、董事長、收盤新聞 |
+| 10-rules-market | 回合狀態變數（cur、day、busy…）、開局持股、第一則新聞（規則已搬到 `src/market/`） |
 | 11-cards | 開局示範手牌（卡牌邏輯已搬到 `src/cards/`） |
 | 12-quiz | 知識挑戰（難度依遊戲進度調整） |
 | 13-ui-landing | 對話泡泡、彈窗、行情面板、落點處理 |
 | 14-ai | 擲骰前台詞、對話泡泡、專屬擲骰動作（AI 策略已搬到 `src/ai/`） |
 | 15-abilities | 角色選擇、角色能力、破產、AI 難度、事件紀錄、畫質 |
-| 16-turn | 收盤結算與回合流程 |
+| 16-turn | 擲骰與自動按鈕（流程已搬到 `src/turn/`） |
 | 17-park-build | 金融樂園設施、蓋建築 |
 | 18-save-audio | 存檔、自動存檔、設定、音樂音效 |
 | 19-menu-title | 選單、標題畫面、效能合併 |
@@ -70,23 +75,36 @@ legacy/                 重構前的單檔版本（對照用）
 > 這是為了安全重構的第一步；之後可以一檔一檔改成有 `import`/`export` 的獨立模組並補上型別（目前檔頭有 `// @ts-nocheck`）。
 > 新增檔案時，用兩位數編號決定執行順序。
 
-## 獨立模組：`src/cards/`、`src/ai/`
+## 獨立模組（★ 標記的資料夾）
 
 | 檔案 | 內容 |
 |---|---|
+| `core/util.ts` | 金額格式 `fmt`、補間動畫 `tween`、等待 `wait`（套用遊戲速度、模擬模式立即完成）、提示訊息 `toast` |
+| `board/path.ts` | 下一格 `next`：外環與木橋捷徑的分岔、匯合 |
+| `market/economy.ts` | 手續費與證交稅、流通股數、持股市值 `stockVal`、淨值 `worth`、融資與斷頭 `marginCall`、大盤指數、董事長 `updateChair`、買賣股票 `give`／`sellShares` |
+| `market/news.ts` | 收盤新聞抽選與套用（單日漲跌 ±10%） |
+| `market/goal.ts` | 四種獲勝方式 `MODES`、局長 `LENS`、本局設定 `CFG`、勝負判定 `checkWin`、目標列與開新局畫面 |
+| `turn/turn.ts` | 真人準備 `readyHuman`、一回合 `turn`、回合結束 `endTurn`、收盤 `closeDay`、遊戲結束 `gameOver` |
 | `cards/catalog.ts` | 卡牌清單與分類（`CARD`、`FIN_KEYS`、`ATK_KEYS`、`HAND_MAX`）、圖示與底色 |
 | `cards/rules.ts` | 公平開局發牌 `dealStart`、抽牌 `drawCard`、能否使用 `cardOk`、`others`、`mostHeld` |
 | `cards/effects.ts` | 金融卡效果 `useCard`、特殊卡效果 `attack`，以及選公司、調股價、瞬移、送監獄／醫院 |
 | `cards/hand-ui.ts` | 畫面下方手牌 `renderHand`、點卡片後的選單 `cardMenu` |
 | `ai/strategy.ts` | 擲骰前行動 `aiPre`、特殊卡評分 `atkScore`／出手 `aiAttack`、金融卡判斷 `aiFinCards`、遙控骰子落點 `tileScore`／`bestDice` |
 
-這兩個模組以 TypeScript 嚴格模式撰寫，`npm run typecheck` 會檢查。它們需要的共用狀態（玩家 `PL`、股價 `COMP`、回合 `cur`、畫面函式 `toast`／`ask`…）都透過 **`G`** 取得：
+這些模組以 TypeScript 嚴格模式撰寫，`npm run typecheck` 會檢查。模組之間直接 `import`；還在串接片段裡的共用狀態（玩家 `PL`、股價 `COMP`、回合 `cur`、彈窗 `ask`…）透過 **`G`** 取得：
 
 - `src/core/game.ts` 定義 `Game` 介面（每個共用名稱的型別與說明），`G` 是它的實例。
 - `src/game/00-core.ts` 在啟動時呼叫 `bindGame({...})`，每個屬性都是 getter，永遠取到最新值；被其他片段包裝過的函式（例如模擬模式包裝的 `useCard`）也一樣。
+- 會被其他片段「包裝」的函式（`closeDay`、`endTurn`、`gameOver`、`checkWin`、`renderGoal`、`goalBody`、`useCard`，清單在 `tools/wrapped.json`），模組之間也一律經由 `G` 呼叫，確保走勢圖、商品、模擬模式、勝利動畫加上的功能都會執行。
 - 串接片段那一側，則從模組取出同名常數繼續使用，所以其他片段不用改。
+- `npm run typecheck` 也會檢查 `Game` 介面是否剛好列出模組實際用到的名稱。
 
-**之後要搬其他區塊**（例如股市、NPC）：寫一份搬移計畫 JSON 交給 `node tools/extract-module.mjs`，工具會依語法樹搬移宣告、把外部名稱改成 `G.名稱`，再印出需要加進 `Game` 介面與 `bindGame` 的名稱；補上型別後用一致性測試確認行為不變。
+**之後要搬其他區塊**（例如 NPC、存檔、關卡）：
+1. 寫搬移計畫 JSON（哪些宣告搬到哪個檔、`known` 列出既有模組的匯出），執行 `node tools/extract-module.mjs plan.json`
+2. `node tools/link-modules.mjs --write`：模組之間改成直接 import，印出仍需經由 G 的名稱
+3. `node tools/gen-glue.mjs`：重新產生 00-core 的模組銜接與 bindGame
+4. 補型別、更新 `Game` 介面，跑 `npm run typecheck`
+5. 用一致性測試確認行為和 v0.7 相同
 
 ## 加內容不用改程式：`src/data/`
 

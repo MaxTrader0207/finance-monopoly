@@ -8,9 +8,10 @@
     "dev": "vite",
     "build": "npm run check:data && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && node tools/link-modules.mjs --check",
     "check:data": "node scripts/validate-data.mjs",
-    "build:nomin": "vite build --minify false --outDir /tmp/fm-nomin"
+    "build:nomin": "vite build --minify false --outDir /tmp/fm-nomin",
+    "check:modules": "node tools/link-modules.mjs --check"
   },
   "dependencies": {
     "three": "0.160.0"

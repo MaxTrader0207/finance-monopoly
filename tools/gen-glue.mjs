@@ -1,4 +1,5 @@
 // 產生 src/game/00-core.ts 裡「模組銜接」與「bindGame」兩段程式（每次搬完模組、跑完 link-modules 之後執行）
+// 讀取 link-modules 寫出的 /tmp/link-result.json；新增模組資料夾時，記得加進下面的 MODS 與 link-modules 的 MOD_DIRS
 // 模組銜接：把各模組的匯出取成同名常數，讓其餘串接片段照舊使用；會被包裝的函式用 let
 // bindGame：模組仍需經由 G 取得的名稱，產生 getter（被模組寫入的另外產生 setter）
 import fs from 'node:fs';

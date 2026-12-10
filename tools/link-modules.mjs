@@ -42,3 +42,14 @@ fs.writeFileSync('/tmp/link-result.json', JSON.stringify(out, null, 1));
 console.log(`模組 ${files.length} 個、匯出 ${Object.keys(exportsOf).length} 個名稱`);
 console.log(`仍經由 G 取得（${stillG.size}）：`, [...stillG].sort().join(' '));
 console.log('需要 setter：', [...setters].sort().join(' '));
+// 檢查 src/core/game.ts 的 Game 介面是否剛好列出這些名稱
+{
+  const ast = parseAst(fs.readFileSync(ROOT + 'src/core/game.ts', 'utf8'), { lang: 'ts' });
+  const decl = ast.body.map(n => n.declaration || n).find(n => n.type === 'TSInterfaceDeclaration' && n.id.name === 'Game');
+  const members = new Set(decl.body.body.map(m => m.key?.name).filter(Boolean));
+  const missing = [...stillG].filter(n => !members.has(n)), extra = [...members].filter(n => !stillG.has(n));
+  if (missing.length) console.log('❌ Game 介面缺少：', missing.join(' '));
+  if (extra.length) console.log('⚠ Game 介面多出（模組已不需要，可刪除）：', extra.join(' '));
+  if (!missing.length && !extra.length) console.log('✅ Game 介面與模組使用的 G 名稱一致');
+  if (process.argv.includes('--check') && (missing.length || extra.length)) process.exit(1);
+}

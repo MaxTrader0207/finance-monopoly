@@ -21,6 +21,8 @@ export interface BondCard {
 }
 export interface Player {
   cid: number;
+  /** 頭像圖片（data URL） */
+  img?: string;
   name: string;
   col: string;
   cash: number;
@@ -34,7 +36,8 @@ export interface Player {
   shorts: ShortPosition[];
   bonds: BondCard[];
   crypto: number;
-  bet: unknown;
+  /** 金融樂園的漲跌預測 */
+  bet: { dir: 'up' | 'down'; amt: number } | null;
   fixed: number;
   orders: number;
   streak: number;
@@ -71,6 +74,8 @@ export interface Tile {
 export interface NpcOnBoard {
   k: string;
   t: number;
+  /** 已經離場 */
+  gone?: boolean;
 }
 export interface News {
   t: string;
@@ -96,6 +101,8 @@ export interface AskButton<T> {
   dis?: boolean;
 }
 export interface AskOptions {
+  /** 幾毫秒後自動關閉（0＝不自動關閉） */
+  timeout?: number;
   hd?: string;
   timeoutValue?: unknown;
   [k: string]: unknown;
