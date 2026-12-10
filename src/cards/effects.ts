@@ -1,4 +1,6 @@
 // 卡牌效果：使用金融卡、對對手使用特殊卡，以及相關的共用動作（選公司、調股價、瞬移、送監獄／醫院）
+import { ask, say } from '../ui/dialog';
+import { PL } from '../core/state';
 import { chairOf, floatOf, give, sellShares, stockVal } from '../market/economy';
 import { effectText } from '../market/news';
 import { fmt, toast, tween, wait } from '../core/util';
@@ -10,7 +12,7 @@ import { cardOk, mostHeld, others } from './rules';
 
 /** 玩家 i 使用手牌第 n 張；特殊卡需要目標 tgt（真人玩家沒給目標時會跳出選單） */
 export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | null): Promise<void> {
-  const p = G.PL[i],
+  const p = PL[i],
     k = p.cards[n],
     c = CARD[k],
     human = i === 0 && !G.auto,
@@ -20,13 +22,13 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
       if (!human) return;
       const opts: AskButton<number | null>[] = others(0).map(t => {
         const why = cardOk(0, k, t);
-        return { label: `${G.PL[t].name}（$${fmt(G.PL[t].cash)}）`, value: why ? -1 - t : t };
+        return { label: `${PL[t].name}（$${fmt(PL[t].cash)}）`, value: why ? -1 - t : t };
       });
-      tgt = await G.ask('「' + c.name + '」要用在誰身上？', `<p>${c.desc}</p>`, opts.concat([{ label: '取消', value: null }]));
+      tgt = await ask('「' + c.name + '」要用在誰身上？', `<p>${c.desc}</p>`, opts.concat([{ label: '取消', value: null }]));
       if (tgt == null) return;
       if (tgt < 0) {
         const t2 = -1 - tgt;
-        await G.ask('無法使用', `<p>${cardOk(0, k, t2)}</p>`, [{ label: '知道了', value: 0 }]);
+        await ask('無法使用', `<p>${cardOk(0, k, t2)}</p>`, [{ label: '知道了', value: 0 }]);
         return;
       }
     }
@@ -35,10 +37,10 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
     p.cards.splice(n, 1);
     G.sfx('card');
     window.__atkN = (window.__atkN || 0) + 1;
-    G.say(i, c.name + '！');
-    toast(`${p.name} 對 ${G.PL[T].name} 使用特殊卡<small>「${c.name}」</small>`, 1600);
+    say(i, c.name + '！');
+    toast(`${p.name} 對 ${PL[T].name} 使用特殊卡<small>「${c.name}」</small>`, 1600);
     await wait(700);
-    const q = G.PL[T],
+    const q = PL[T],
       th = () => G.chars[T].position.clone().add(new THREE.Vector3(0, 2.0, 0)),
       S2 = q.cards.indexOf('shield');
     if (S2 >= 0) {
@@ -56,7 +58,7 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
   p.cards.splice(n, 1);
   if (k === 'dice') {
     p.fixed = human
-      ? await G.ask(
+      ? await ask(
           '遙控骰子',
           '<p>要擲出幾點？</p>',
           [1, 2, 3, 4, 5, 6].map(v => ({ label: v + ' 點', value: v })),
@@ -64,7 +66,7 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
       : 4 + Math.floor(Math.random() * 3);
   } else if (k === 'insider') {
     if (human)
-      await G.ask(
+      await ask(
         '內線消息',
         `<p>下次收盤的新聞會是：</p><p class="qq">「${G.nextNews.t}」</p><p>${effectText(G.nextNews.e)}</p><p style="font-size:12.5px;color:#8a6b4a">現實中利用內線消息交易是違法的，遊戲裡才能這樣玩。</p>`,
         [{ label: '知道了', value: 1, cls: 'pri' }],
@@ -143,14 +145,14 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
     p.shorts.push({ id, p0: G.COMP[id][2], q: 30 });
     toast(`${p.name} 放空 ${G.COMP[id][0]} 30 股<small>放空價 $${G.COMP[id][2].toFixed(1)}，下次收盤結算</small>`, 2000);
   }
-  G.say(i, '使用 ' + c.name + '！');
+  say(i, '使用 ' + c.name + '！');
   G.hud();
 }
 
 /** 特殊卡效果：i 對 t 使用 k；th() 回傳目標頭上的位置（顯示浮動文字用） */
 export async function attack(i: PlayerIndex, t: PlayerIndex, k: CardKey, th: () => THREE.Vector3): Promise<void> {
-  const p = G.PL[i],
-    q = G.PL[t];
+  const p = PL[i],
+    q = PL[t];
   if (k === 'audit') {
     const v = Math.max(200, Math.round(q.cash * 0.1));
     q.cash -= v;
@@ -249,7 +251,7 @@ export async function attack(i: PlayerIndex, t: PlayerIndex, k: CardKey, th: () 
     toast(`劫富濟貧<small>${q.name} 的 $${fmt(v)} 轉給 ${p.name}</small>`);
   } else if (k === 'treat') {
     let tot = 0;
-    G.PL.forEach((o, j) => {
+    PL.forEach((o, j) => {
       if (j === t) return;
       const v = Math.min(150, Math.max(0, q.cash));
       q.cash -= v;
@@ -353,7 +355,7 @@ export async function pickCompany(title: string, ids: CompanyId[]): Promise<Comp
   if (!ids.length) return null;
   if (ids.length > 8) {
     const inds = Object.keys(G.IND).filter(k => ids.some(id => G.COMP[id][1] === k));
-    const ind = await G.ask(
+    const ind = await ask(
       title,
       '<p>先選產業：</p>',
       (inds.map(k => ({ label: G.IND[k][1], value: k })) as AskButton<string | null>[]).concat([{ label: '取消', value: null }]),
@@ -361,7 +363,7 @@ export async function pickCompany(title: string, ids: CompanyId[]): Promise<Comp
     if (!ind) return null;
     ids = ids.filter(id => G.COMP[id][1] === ind);
   }
-  return G.ask(
+  return ask(
     title,
     '<p>選擇公司：</p>',
     (ids.map(id => ({ label: `${G.COMP[id][0]} $${G.COMP[id][2].toFixed(1)}`, value: id })) as AskButton<CompanyId | null>[]).concat([
@@ -396,7 +398,7 @@ export async function warp(i: PlayerIndex, t: number): Promise<void> {
 // 送進監獄 / 醫院（律師團可擋）
 /** 送進監獄或醫院；手上有律師團卡會被擋下（回傳 false） */
 export async function sendTo(i: PlayerIndex, place: 'jail' | 'hosp', why: string): Promise<boolean> {
-  const p = G.PL[i],
+  const p = PL[i],
     head = () => G.chars[i].position.clone().add(new THREE.Vector3(0, 2.0, 0)),
     L = p.cards.indexOf('lawyer');
   if (L >= 0) {
@@ -421,7 +423,7 @@ export async function sendTo(i: PlayerIndex, place: 'jail' | 'hosp', why: string
 
 /** 付醫藥費（有退稅單就免付），回傳實際付的金額 */
 export function payMed(i: PlayerIndex, v: number): number {
-  const p = G.PL[i];
+  const p = PL[i];
   if (p.taxfree) {
     p.taxfree = false;
     return 0;

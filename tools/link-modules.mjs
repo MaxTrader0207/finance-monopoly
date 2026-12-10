@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 const ROOT = new URL('..', import.meta.url).pathname;
-const MOD_DIRS = ['core', 'board', 'market', 'turn', 'cards', 'ai'];
+const MOD_DIRS = ['core', 'board', 'market', 'turn', 'cards', 'ai', 'characters', 'ui'];
 const write = process.argv.includes('--write');
 // 會被串接片段重新指派（包裝）的函式：一律經由 G 取得最新版本
 const WRAPPED = new Set(JSON.parse(fs.readFileSync(ROOT + 'tools/wrapped.json', 'utf8')));

@@ -1,11 +1,13 @@
 // 手牌介面：畫面下方的手牌列、點卡片後的使用選單
+import { ask } from '../ui/dialog';
+import { PL } from '../core/state';
 import { G } from '../core/game';
 import { CARD, cardBg, cardSvg, cardTag } from './catalog';
 import { canAct, cardOk } from './rules';
 
 /** 重畫真人玩家的手牌 */
 export function renderHand(): void {
-  const h = G.PL[0].cards;
+  const h = PL[0].cards;
   G.$('hand').innerHTML = h.length
     ? h
         .map(
@@ -21,11 +23,11 @@ export function renderHand(): void {
 
 /** 點手牌第 n 張：顯示說明，可以使用就問要不要用 */
 export async function cardMenu(n: number): Promise<void> {
-  const k = G.PL[0].cards[n],
+  const k = PL[0].cards[n],
     c = CARD[k],
-    why = G.PL[0].nocard ? '你被下了禁卡令，這回合不能用卡。' : cardOk(0, k),
+    why = PL[0].nocard ? '你被下了禁卡令，這回合不能用卡。' : cardOk(0, k),
     ok = canAct() && !why;
-  const v = await G.ask(
+  const v = await ask(
     c.atk ? '特殊卡' : '金融卡',
     `<div class="bigcard${c.atk ? ' atk' : ''}" style="${cardBg(k)}">${cardSvg(k)}${c.name}</div>${cardTag(k)}<p>${c.desc}</p>${!canAct() ? '<p style="color:#e5484d">只能在你的回合、擲骰前使用。</p>' : why ? `<p style="color:#e5484d">${why}</p>` : ''}`,
     ok

@@ -1,4 +1,5 @@
 // 共用小工具：金額格式、動畫補間與等待（會套用遊戲速度；模擬模式下立即完成）、畫面中央提示訊息
+import { logEv } from '../ui/event-log';
 import { G } from './game';
 
 /** 金額格式：四捨五入加千分位，例如 12,345 */
@@ -40,7 +41,7 @@ export let toastT: ReturnType<typeof setTimeout> | undefined;
 /** 畫面中央的提示訊息（html 可含 <small> 副標），同時寫進事件紀錄 */
 export function toast(h: string, ms = 1500): void {
   ms += READ_EXTRA;
-  if (G.started && typeof G.logEv === 'function') G.logEv(h.replace(/<small>/g, '｜').replace(/<[^>]+>/g, ''));
+  if (G.started && typeof logEv === 'function') logEv(h.replace(/<small>/g, '｜').replace(/<[^>]+>/g, ''));
   G.$('toast').innerHTML = h;
   G.$('toast').classList.add('on');
   clearTimeout(toastT);

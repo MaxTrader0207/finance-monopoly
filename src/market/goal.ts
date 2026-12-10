@@ -1,4 +1,7 @@
 // 破關條件：四種獲勝方式、局長、開新局設定畫面、目標進度列
+import { AIP } from '../ai/difficulty';
+import { ask } from '../ui/dialog';
+import { PL } from '../core/state';
 import { G } from '../core/game';
 import type { PlayerIndex } from '../core/types';
 import { fmt } from '../core/util';
@@ -48,7 +51,7 @@ export const MODES: Record<ModeKey, GameMode> = {
     desc: '誰最先在知識挑戰累積答對指定題數就立刻獲勝；時間到都沒人達標，就比淨值。',
     goal: [5, 8, 12],
     unit: v => v + ' 題',
-    val: i => G.PL[i].qok || 0,
+    val: i => PL[i].qok || 0,
   },
 };
 
@@ -82,7 +85,7 @@ export function checkWin(): PlayerIndex | null {
     g = goalOf();
   if (!g) return null;
   const val = m.val!;
-  const hit = G.PL.map((_, i) => i).filter(i => !G.PL[i].out && val(i) >= g);
+  const hit = PL.map((_, i) => i).filter(i => !PL[i].out && val(i) >= g);
   if (!hit.length) return null;
   return hit.sort((a, b) => val(b) - val(a) || worth(b) - worth(a))[0];
 }
@@ -97,17 +100,17 @@ export function renderGoal(): void {
   if (g) {
     const val = m.val!,
       unit = m.unit!;
-    const lead = G.PL.map((_, i) => i)
-        .filter(i => !G.PL[i].out)
+    const lead = PL.map((_, i) => i)
+        .filter(i => !PL[i].out)
         .sort((a, b) => val(b) - val(a))[0],
       me = Math.min(1, val(0) / g),
       ld = Math.min(1, val(lead) / g);
-    bar = `<span class="gpb"><u style="width:${me * 100}%;background:${G.PL[0].col}"></u><s style="left:${ld * 100}%;background:${G.PL[lead].col}" title="領先：${G.PL[lead].name}"></s></span><small>${unit(Math.round(val(0)))} / ${unit(g)}</small>`;
+    bar = `<span class="gpb"><u style="width:${me * 100}%;background:${PL[0].col}"></u><s style="left:${ld * 100}%;background:${PL[lead].col}" title="領先：${PL[lead].name}"></s></span><small>${unit(Math.round(val(0)))} / ${unit(g)}</small>`;
   } else {
-    const lead = G.PL.map((_, i) => i)
-      .filter(i => !G.PL[i].out)
+    const lead = PL.map((_, i) => i)
+      .filter(i => !PL[i].out)
       .sort((a, b) => worth(b) - worth(a))[0];
-    bar = `<small>領先：<b style="color:${G.PL[lead].col}">${G.PL[lead].name}</b>・剩 ${Math.max(0, G.MAXDAY - G.day + 1)} 天</small>`;
+    bar = `<small>領先：<b style="color:${PL[lead].col}">${PL[lead].name}</b>・剩 ${Math.max(0, G.MAXDAY - G.day + 1)} 天</small>`;
   }
   el.innerHTML = `<b>${m.icon} ${m.name}</b><span class="gs">${m.short}</span>${bar}`;
 }
@@ -117,8 +120,8 @@ export function goalBody(): string {
   const m = MODES[CFG.mode],
     g = goalOf(),
     V = (i: PlayerIndex): number => (g ? m.val!(i) : worth(i)),
-    max = g || Math.max(1, ...G.PL.map((_, i) => worth(i)));
-  return `<p class="qq">${m.icon} ${goalText()}</p><p>${m.desc}</p><div class="glist">${G.PL.map((q, i) => ({ q, i, v: V(i) }))
+    max = g || Math.max(1, ...PL.map((_, i) => worth(i)));
+  return `<p class="qq">${m.icon} ${goalText()}</p><p>${m.desc}</p><div class="glist">${PL.map((q, i) => ({ q, i, v: V(i) }))
     .sort((a, b) => b.v - a.v)
     .map(
       ({ q, i, v }) =>
@@ -128,7 +131,7 @@ export function goalBody(): string {
     <p class="cxnote">局長：${LENS[CFG.len].name}（${G.MAXDAY} 個交易日），目前第 ${Math.min(G.day, G.MAXDAY)} 天。${g ? '' : '淨值＝現金＋定存＋股票市值－融資借款。'}</p>`;
 }
 
-export const openGoal = (): Promise<number> => G.ask('破關條件', G.goalBody(), [{ label: '知道了', value: 0, cls: 'pri' }], { hd: 'c' });
+export const openGoal = (): Promise<number> => ask('破關條件', G.goalBody(), [{ label: '知道了', value: 0, cls: 'pri' }], { hd: 'c' });
 
 // 開新局前的設定畫面
 /** 開新局設定畫面（獲勝方式、局長、電腦難度）；按「開始遊戲」回傳 1 */
@@ -141,10 +144,10 @@ export function setupGame(): Promise<number> {
       )
       .join('')}</div>
     <h4>⏱ 局長</h4><div class="lngrid">${LENS.map((l, k) => `<button data-ln="${k}" class="md${CFG.len === k ? ' on' : ''}"><b>${l.name}</b><small>${l.d} 個交易日・${l.note}</small></button>`).join('')}</div>
-    <h4>🤖 電腦難度</h4><div class="lngrid">${Object.entries(G.AIP)
+    <h4>🤖 電腦難度</h4><div class="lngrid">${Object.entries(AIP)
       .map(([k, a]) => `<button data-ai="${k}" class="md${CFG.ai === k ? ' on' : ''}"><b>${a.name}</b><small>${a.note}</small></button>`)
       .join('')}</div>`;
-    G.ask(
+    ask(
       '開新局',
       body(),
       [

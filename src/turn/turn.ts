@@ -1,5 +1,12 @@
 // 回合流程：真人玩家準備、擲骰移動、落點與相遇、回合結束換人、收盤結算、遊戲結束
 // closeDay／gameOver／endTurn 會被其他片段包裝（走勢圖、商品、模擬模式、勝利動畫），所以彼此呼叫一律經由 G
+import { landOn } from './landing';
+import { aip } from '../ai/difficulty';
+import { fxSkip, quickRoll } from './roll-fx';
+import { ask } from '../ui/dialog';
+import { aliveIdx, settleDebt } from './bankruptcy';
+import { abOf } from '../characters/abilities';
+import { PL } from '../core/state';
 import * as THREE from 'three';
 import { G } from '../core/game';
 import type { GameOverKind } from '../core/game';
@@ -15,7 +22,7 @@ import { drawCard } from '../cards/rules';
 
 /** 收盤：套用新聞、結算選擇權／漲跌預測／定存／護盤／角色能力／融資利息／加密幣／放空／公債，檢查斷頭與欠款，抽下一則新聞 */
 export async function closeDay(): Promise<void> {
-  const before = G.PL.map((_, i) => stockVal(i)),
+  const before = PL.map((_, i) => stockVal(i)),
     idx0 = indexNow(),
     n = G.nextNews;
   G.COMP.forEach(c => (c[3] = c[2]));
@@ -25,7 +32,7 @@ export async function closeDay(): Promise<void> {
   G.drawBoard();
   const up = idx1 > idx0,
     notes: string[] = [];
-  G.PL.forEach((p, i) => {
+  PL.forEach((p, i) => {
     p.opts.forEach(k => {
       const win = (k === 'call' && up) || (k === 'put' && idx1 < idx0);
       if (win) p.cash += 900;
@@ -52,11 +59,11 @@ export async function closeDay(): Promise<void> {
       }
       p.guard = false;
     }
-    if (G.abOf(i) === 'salary') {
+    if (abOf(i) === 'salary') {
       p.cash += 50;
       if (i === 0) notes.push('新手運：打工收入 $50');
     }
-    if (G.abOf(i) === 'divi') {
+    if (abOf(i) === 'divi') {
       const dv = Math.round(stockVal(i) * 0.006);
       if (dv > 0) {
         p.cash += dv;
@@ -95,14 +102,14 @@ export async function closeDay(): Promise<void> {
     });
     p.nofee = false;
   });
-  for (let i = 0; i < 4; i++) if (!G.PL[i].out && G.PL[i].loan > 0 && mRatio(i) < MAINT) await marginCall(i);
-  for (let i = 0; i < 4; i++) if (!G.PL[i].out && G.PL[i].cash < 0) await G.settleDebt(i, '收盤結算（融資、放空等部位）');
+  for (let i = 0; i < 4; i++) if (!PL[i].out && PL[i].loan > 0 && mRatio(i) < MAINT) await marginCall(i);
+  for (let i = 0; i < 4; i++) if (!PL[i].out && PL[i].cash < 0) await settleDebt(i, '收盤結算（融資、放空等部位）');
   G.nextNews = pickNews();
   G.day++;
   G.sfx('bell');
   G.marketMood = up ? 'bull' : 'bear';
   G.hud(0);
-  await G.ask(
+  await ask(
     `第 ${G.day - 1} 日收盤`,
     `<p class="qq">「${n.t}」</p><p>${effectText(n.e)}</p><p>大盤指數 <b>${idx0.toLocaleString()}</b> → <b class="${up ? 'up' : 'dn'}">${idx1.toLocaleString()}（${up ? '+' : ''}${((idx1 / idx0 - 1) * 100).toFixed(2)}%）</b></p>${notes.length ? '<div class="exp">' + notes.join('<br>') + '</div>' : ''}`,
     [{ label: '開始下一個交易日', value: 1, cls: 'pri' }],
@@ -116,25 +123,25 @@ export async function gameOver(w?: PlayerIndex | null, kind?: GameOverKind): Pro
     g = goalOf();
   G.busy = true;
   G.auto = false;
-  let rk = G.PL.map((p, i) => ({ i, v: p.out ? -1 : worth(i) })).sort((a, b) => b.v - a.v);
-  if (kind === 'last') w = G.aliveIdx()[0];
+  let rk = PL.map((p, i) => ({ i, v: p.out ? -1 : worth(i) })).sort((a, b) => b.v - a.v);
+  if (kind === 'last') w = aliveIdx()[0];
   if (w != null) rk = [rk.find(r => r.i === w)!, ...rk.filter(r => r.i !== w)];
   const why =
     kind === 'bust'
-      ? `💥 你破產出局了…現金和股票都付不出欠款。目前領先的是 ${G.PL[rk[0].i].name}。`
+      ? `💥 你破產出局了…現金和股票都付不出欠款。目前領先的是 ${PL[rk[0].i].name}。`
       : kind === 'last'
-        ? `🏆 其他玩家都破產了，${G.PL[w!].name} 是最後的贏家！`
+        ? `🏆 其他玩家都破產了，${PL[w!].name} 是最後的贏家！`
         : w != null
-          ? `${m.icon} ${G.PL[w].name} 最先達成「${m.name}」目標 ${m.unit!(g!)}，第 ${Math.min(G.day, G.MAXDAY)} 天提前獲勝！`
-          : `${MODES[CFG.mode].icon} 第 ${G.MAXDAY} 日收盤，比總淨值：${G.PL[rk[0].i].name} 最高。`;
+          ? `${m.icon} ${PL[w].name} 最先達成「${m.name}」目標 ${m.unit!(g!)}，第 ${Math.min(G.day, G.MAXDAY)} 天提前獲勝！`
+          : `${MODES[CFG.mode].icon} 第 ${G.MAXDAY} 日收盤，比總淨值：${PL[rk[0].i].name} 最高。`;
   G.sfx('bell');
-  await G.ask(
-    kind === 'bust' ? '你破產了' : rk[0].i === 0 ? '恭喜你獲勝！' : `${G.PL[rk[0].i].name} 獲勝`,
+  await ask(
+    kind === 'bust' ? '你破產了' : rk[0].i === 0 ? '恭喜你獲勝！' : `${PL[rk[0].i].name} 獲勝`,
     `<p class="qq">${why}</p>` +
       rk
         .map(
           (r, k) =>
-            `<p>${k + 1}. <img src="${G.PL[r.i].img}" style="width:28px;vertical-align:-8px"> ${G.PL[r.i].name}${G.PL[r.i].out ? ' <b style="color:#e5484d">破產</b>' : ''}　淨值 <b>$${fmt(Math.max(0, r.v))}</b></p>`,
+            `<p>${k + 1}. <img src="${PL[r.i].img}" style="width:28px;vertical-align:-8px"> ${PL[r.i].name}${PL[r.i].out ? ' <b style="color:#e5484d">破產</b>' : ''}　淨值 <b>$${fmt(Math.max(0, r.v))}</b></p>`,
         )
         .join(''),
     [{ label: '再玩一局', value: 1, cls: 'pri' }],
@@ -149,13 +156,13 @@ export function readyHuman(): void {
   G.SPD = G.baseSpd();
   G.waiting = true;
   G.busy = false;
-  G.PL[0].orders = G.abOf(0) === 'trade' ? 4 : 3;
-  G.PL[0].gachaUsed = false;
+  PL[0].orders = abOf(0) === 'trade' ? 4 : 3;
+  PL[0].gachaUsed = false;
   G.hud(0);
   G.LS.set('fm_auto', G.gameSnap());
   G.trySave(true);
   (G.$('go') as HTMLButtonElement).disabled = false;
-  if (G.PL[0].frozen) toast('帳戶凍結中<small>這回合不能交易、不能用卡，直接擲骰</small>', 2000);
+  if (PL[0].frozen) toast('帳戶凍結中<small>這回合不能交易、不能用卡，直接擲骰</small>', 2000);
   if (G.auto) setTimeout(() => turn(), 500);
 }
 
@@ -166,7 +173,7 @@ export async function turn(): Promise<void> {
   G.waiting = false;
   (G.$('go') as HTMLButtonElement).disabled = true;
   const i = G.cur,
-    p = G.PL[i],
+    p = PL[i],
     ch = G.chars[i];
   G.follow = ch;
   G.hud(i);
@@ -178,7 +185,7 @@ export async function turn(): Promise<void> {
     const bail =
       p.cash >= 500 &&
       (i === 0 && !G.auto
-        ? await G.ask('在監獄裡', '<p>你被關在監獄裡。</p><p>要付 <b>$500 保釋金</b>馬上出獄擲骰，還是乖乖待一回合？</p>', [
+        ? await ask('在監獄裡', '<p>你被關在監獄裡。</p><p>要付 <b>$500 保釋金</b>馬上出獄擲骰，還是乖乖待一回合？</p>', [
             { label: '付 $500 保釋', value: 1, cls: 'pri' },
             { label: '待一回合', value: 0 },
           ])
@@ -208,8 +215,8 @@ export async function turn(): Promise<void> {
     await wait(1100);
     return G.endTurn(i);
   }
-  if (!G.fxSkip(i)) await G.preRollTalk(i);
-  const roll = async (fx?: number): Promise<number> => (G.fxSkip(i) ? G.quickRoll : G.rollAnim)(i, fx || 1 + Math.floor(Math.random() * 6));
+  if (!fxSkip(i)) await G.preRollTalk(i);
+  const roll = async (fx?: number): Promise<number> => (fxSkip(i) ? quickRoll : G.rollAnim)(i, fx || 1 + Math.floor(Math.random() * 6));
   let n: number;
   if (p.fixed) {
     const fx = p.fixed;
@@ -242,7 +249,7 @@ export async function turn(): Promise<void> {
     if (G.where[i] === G.FORK)
       route =
         i === 0 && !G.auto
-          ? await G.ask(
+          ? await ask(
               '岔路',
               '<p>要走哪一條路？</p><p>外環：公司格多，認購機會多，還會經過監獄、醫院和警察局。<br>中間木橋：知識挑戰、金融卡和特殊卡比較多。</p>',
               [
@@ -270,17 +277,17 @@ export async function turn(): Promise<void> {
     G.npcs.forEach(nn => {
       if (nn.t === nt && !met.includes(nn)) met.push(nn);
     });
-    G.PL.forEach((_, j) => {
-      if (j !== i && !G.PL[j].out && G.where[j] === nt) metP.add(j);
+    PL.forEach((_, j) => {
+      if (j !== i && !PL[j].out && G.where[j] === nt) metP.add(j);
     });
     if (nt === 0) {
       if (p.nosalary) {
         p.nosalary = false;
         G.pop('停發薪水…', '#e5484d', ch.position.clone().add(new THREE.Vector3(0, 1.6, 0)));
       } else {
-        const sal = G.abOf(i) === 'salary' ? 700 : 500;
+        const sal = abOf(i) === 'salary' ? 700 : 500;
         p.cash += sal;
-        if (G.abOf(i) === 'alien' && p.cards.length < HAND_MAX) {
+        if (abOf(i) === 'alien' && p.cards.length < HAND_MAX) {
           const kk = drawCard(i);
           toast(`${p.name} 收到外星補給<small>多抽一張「${CARD[kk].name}」</small>`, 1600);
         }
@@ -294,11 +301,11 @@ export async function turn(): Promise<void> {
   for (const nn of met) if (!nn.gone) await G.npcMeet(i, nn);
   // 狹路相逢：電腦走過別人身邊會出特殊卡；被人走過的電腦也會反擊
   for (const j of metP) {
-    if ((i !== 0 || G.auto) && Math.random() < G.aip().enc && (await aiAttack(i, j, '⚔ 狹路相逢！'))) continue;
-    if (j !== 0 && Math.random() < G.aip().rea && !G.PL[j].jail && !G.PL[j].hosp) await aiAttack(j, i, `⚔ ${G.PL[j].name} 反擊！`);
+    if ((i !== 0 || G.auto) && Math.random() < aip().enc && (await aiAttack(i, j, '⚔ 狹路相逢！'))) continue;
+    if (j !== 0 && Math.random() < aip().rea && !PL[j].jail && !PL[j].hosp) await aiAttack(j, i, `⚔ ${PL[j].name} 反擊！`);
   }
-  await G.landOn(i, ch.position.clone().add(new THREE.Vector3(0, 2.0, 0)));
-  if (G.PL[0].out) return G.gameOver(null, 'bust');
+  await landOn(i, ch.position.clone().add(new THREE.Vector3(0, 2.0, 0)));
+  if (PL[0].out) return G.gameOver(null, 'bust');
   await wait(i === 0 ? 500 : 900);
   return G.endTurn(i);
 }
@@ -306,19 +313,19 @@ export async function turn(): Promise<void> {
 /** 回合結束：存檔、檢查破產與勝負、換下一位；一輪回到真人玩家時先收盤 */
 export async function endTurn(i: PlayerIndex): Promise<void> {
   G.trySave(true);
-  if (G.PL[0].out) return G.gameOver(null, 'bust');
-  if (G.aliveIdx().length === 1) return G.gameOver(0, 'last');
+  if (PL[0].out) return G.gameOver(null, 'bust');
+  if (aliveIdx().length === 1) return G.gameOver(0, 'last');
   do {
     G.cur = (G.cur + 1) % 4;
-  } while (G.PL[G.cur].out && G.cur !== 0);
+  } while (PL[G.cur].out && G.cur !== 0);
   {
     const w = G.checkWin();
     if (w != null) return G.gameOver(w);
   }
   if (G.cur === 0) {
     await G.closeDay();
-    if (G.PL[0].out) return G.gameOver(null, 'bust');
-    if (G.aliveIdx().length === 1) return G.gameOver(0, 'last');
+    if (PL[0].out) return G.gameOver(null, 'bust');
+    if (aliveIdx().length === 1) return G.gameOver(0, 'last');
     const w = G.checkWin();
     if (w != null) return G.gameOver(w);
     if (G.day > G.MAXDAY) return G.gameOver();

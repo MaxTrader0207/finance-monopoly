@@ -6,6 +6,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { INDUSTRIES, BUILDINGS, COMPANIES, NEWS_DATA, CARDS, QUIZ_DATA, CHARACTERS, NPCS, CAMPAIGN } from '/src/data/index.ts';
 // <modules>
 import * as UtilModule from '/src/core/util.ts';
+import * as StateModule from '/src/core/state.ts';
+import * as UiModule from '/src/ui/index.ts';
+import * as CharactersModule from '/src/characters/index.ts';
 import * as BoardModule from '/src/board/path.ts';
 import * as MarketModule from '/src/market/index.ts';
 import * as TurnModule from '/src/turn/index.ts';
@@ -14,18 +17,21 @@ import * as AiModule from '/src/ai/index.ts';
 import { bindGame } from '/src/core/game.ts';
 // 已搬成獨立模組的程式：取出成共用名稱，其餘片段照舊使用（會被其他片段包裝的函式用 let）
 const { fmt, SIM, simYield, tween, wait, READ_EXTRA, toastT, toast } = UtilModule;
+const { ROSTER, PL, PFRESH } = StateModule;
+const { say, ask, EVLOG, logEv, renderLog, toggleLog, applyGfx } = UiModule;
+const { abOf, luckyDraw, selectChar } = CharactersModule;
 const { next } = BoardModule;
-const { CHAIR_MIN, FREE_MIN, FEE, TAX, feeOf, floatOf, stockVal, worth, LOAN_RATE, MAINT, LOAN_CAP, mRatio, loanRoom, marginCall, indexNow, chairOf, updateChair, give, sellShares, MODES, LENS, CFG, goalOf, goalText, openGoal, setupGame, NEWS, pickNews, effectText, applyNews } = MarketModule;
+const { CHAIR_MIN, FREE_MIN, FEE, TAX, feeOf, floatOf, stockVal, worth, LOAN_RATE, MAINT, LOAN_CAP, mRatio, loanRoom, marginCall, indexNow, chairOf, updateChair, give, sellShares, GameMode, ModeKey, MODES, LENS, CFG, goalOf, goalText, openGoal, setupGame, NEWS, pickNews, effectText, applyNews, marketHTML, openMarket } = MarketModule;
 let checkWin = MarketModule.checkWin;
 let renderGoal = MarketModule.renderGoal;
 let goalBody = MarketModule.goalBody;
-const { readyHuman, turn } = TurnModule;
+const { alive, aliveIdx, settleDebt, bankrupt, landOn, rollAnim2, quickRoll, fxSkip, readyHuman, turn } = TurnModule;
 let closeDay = TurnModule.closeDay;
 let gameOver = TurnModule.gameOver;
 let endTurn = TurnModule.endTurn;
 const { CARD, CARD_KEYS, FIN_KEYS, ATK_KEYS, HAND_MAX, cardSvg, cardBg, cardTag, attack, pickCompany, bumpPrice, warp, sendTo, payMed, renderHand, cardMenu, START_WORTH, dealStart, drawCard, canAct, others, mostHeld, cardOk } = CardsModule;
 let useCard = CardsModule.useCard;
-const { aiPre, TAUNT, taunt, atkScore, aiAttack, tileScore, bestDice, newsBias, aiFinCards } = AiModule;
+const { AIP, aip, aiPre, TAUNT, taunt, atkScore, aiAttack, tileScore, bestDice, newsBias, aiFinCards } = AiModule;
 // </modules>
 
 const $ = id => document.getElementById(id);
@@ -33,7 +39,6 @@ const $ = id => document.getElementById(id);
 // 讓獨立模組透過 G 即時存取串接片段裡的共用變數與函式（見 src/core/game.ts）
 bindGame({
   get $() { return $; },
-  get AIP() { return AIP; },
   get BT() { return BT; },
   get BTYPE() { return BTYPE; },
   get COMP() { return COMP; },
@@ -48,20 +53,18 @@ bindGame({
   get MAXDAY() { return MAXDAY; },
   get NPC_DEF() { return NPC_DEF; },
   get NR() { return NR; },
-  get PL() { return PL; },
-  get ROSTER() { return ROSTER; },
   get SET() { return SET; },
   get SHORT() { return SHORT; },
   get SPD() { return SPD; }, set SPD(v) { SPD = v; },
-  get abOf() { return abOf; },
+  get TNAME() { return TNAME; },
+  get UP() { return UP; },
   get aiProd() { return aiProd; },
-  get aip() { return aip; },
-  get aliveIdx() { return aliveIdx; },
-  get ask() { return ask; },
   get auto() { return auto; }, set auto(v) { auto = v; },
   get balloonDay() { return balloonDay; },
   get baseSpd() { return baseSpd; },
+  get birds() { return birds; },
   get buildCost() { return buildCost; },
+  get buildMenu() { return buildMenu; },
   get busy() { return busy; }, set busy(v) { busy = v; },
   get chars() { return chars; },
   get checkWin() { return checkWin; },
@@ -69,39 +72,43 @@ bindGame({
   get compTex() { return compTex; },
   get cur() { return cur; }, set cur(v) { cur = v; },
   get day() { return day; }, set day(v) { day = v; },
+  get die() { return die; },
   get drawBoard() { return drawBoard; },
   get endTurn() { return endTurn; },
   get flagOf() { return flagOf; },
   get follow() { return follow; }, set follow(v) { follow = v; },
-  get fxSkip() { return fxSkip; },
   get gameOver() { return gameOver; },
   get gameSnap() { return gameSnap; },
   get goalBody() { return goalBody; },
   get hud() { return hud; },
   get indexHist() { return indexHist; },
-  get landOn() { return landOn; },
-  get logEv() { return logEv; },
   get marketMood() { return marketMood; }, set marketMood(v) { marketMood = v; },
   get nextNews() { return nextNews; }, set nextNews(v) { nextNews = v; },
   get npcMeet() { return npcMeet; },
   get npcs() { return npcs; },
+  get openProducts() { return openProducts; },
   get placeBuilding() { return placeBuilding; },
   get pop() { return pop; },
   get preRollTalk() { return preRollTalk; },
+  get prodLiquidate() { return prodLiquidate; },
   get prodVal() { return prodVal; },
-  get quickRoll() { return quickRoll; },
+  get quiz() { return quiz; },
+  get renderer() { return renderer; },
   get rollAnim() { return rollAnim; },
-  get say() { return say; },
-  get settleDebt() { return settleDebt; },
   get sfx() { return sfx; },
+  get showChart() { return showChart; },
+  get showIndexChart() { return showIndexChart; },
+  get sparkSVG() { return sparkSVG; },
   get spot() { return spot; },
   get started() { return started; },
+  get sun() { return sun; },
   get tileMeshes() { return tileMeshes; },
   get tiles() { return tiles; },
   get trySave() { return trySave; },
   get useCard() { return useCard; },
   get useFacility() { return useFacility; },
   get waiting() { return waiting; }, set waiting(v) { waiting = v; },
+  get walkers() { return walkers; },
   get where() { return where; },
 });
 // </bind>

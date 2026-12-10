@@ -6,7 +6,7 @@ import fs from 'node:fs';
 const ROOT = new URL('..', import.meta.url).pathname, P = ROOT + 'src/game/00-core.ts';
 const link = JSON.parse(fs.readFileSync('/tmp/link-result.json', 'utf8'));
 const WRAPPED = new Set(JSON.parse(fs.readFileSync(ROOT + 'tools/wrapped.json', 'utf8')));
-const MODS = [['UtilModule', '/src/core/util.ts', 'src/core/util.ts'], ['BoardModule', '/src/board/path.ts', 'src/board/'], ['MarketModule', '/src/market/index.ts', 'src/market/'],
+const MODS = [['UtilModule', '/src/core/util.ts', 'src/core/util.ts'], ['StateModule', '/src/core/state.ts', 'src/core/state.ts'], ['UiModule', '/src/ui/index.ts', 'src/ui/'], ['CharactersModule', '/src/characters/index.ts', 'src/characters/'], ['BoardModule', '/src/board/path.ts', 'src/board/'], ['MarketModule', '/src/market/index.ts', 'src/market/'],
   ['TurnModule', '/src/turn/index.ts', 'src/turn/'], ['CardsModule', '/src/cards/index.ts', 'src/cards/'], ['AiModule', '/src/ai/index.ts', 'src/ai/']];
 const lines = MODS.map(([v, spec]) => `import * as ${v} from '${spec}';`);
 lines.push("import { bindGame } from '/src/core/game.ts';", '// 已搬成獨立模組的程式：取出成共用名稱，其餘片段照舊使用（會被其他片段包裝的函式用 let）');
