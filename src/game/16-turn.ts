@@ -1,0 +1,105 @@
+// @ts-nocheck — 遊戲主程式片段：建置時依檔名順序串接成同一個模組（見 vite.config.ts），變數彼此共用。
+/* ===== 收盤：每輪 4 人走完 = 1 個交易日 ===== */
+async function closeDay() {
+  const before = PL.map((_, i) => stockVal(i)), idx0 = indexNow(), n = nextNews;
+  COMP.forEach(c => c[3] = c[2]);
+  applyNews(n);
+  const idx1 = indexNow(); indexHist.push(idx1); drawBoard();
+  const up = idx1 > idx0, notes = [];
+  PL.forEach((p, i) => {
+    p.opts.forEach(k => { const win = (k === 'call' && up) || (k === 'put' && idx1 < idx0); if (win) p.cash += 900; if (i === 0) notes.push(`${CARD[k].name}：${win ? '獲利 +$900' : '權利金歸零'}`); });
+    p.opts = [];
+    if (p.bet) { const win = (p.bet.dir === 'up' && idx1 > idx0) || (p.bet.dir === 'down' && idx1 < idx0), pay = Math.round(p.bet.amt * 1.8); if (win) p.cash += pay; if (i === 0) notes.push(`漲跌預測押${p.bet.dir === 'up' ? '漲' : '跌'} $${p.bet.amt}：${win ? '猜對 +$' + pay : '猜錯，本金歸零'}`); p.bet = null; }
+    if (p.dep > 0) { const it = Math.round(p.dep * 0.01); p.dep += it; if (i === 0) notes.push(`定存利息 +$${it}（定存 $${fmt(p.dep)}）`); }
+    if (p.guard) { const d = before[i] - stockVal(i); if (d > 0) { p.cash += d; if (i === 0) notes.push(`護盤卡補回 $${fmt(d)}`); } p.guard = false; }
+    if (abOf(i) === 'salary') { p.cash += 50; if (i === 0) notes.push('新手運：打工收入 $50'); }
+    if (abOf(i) === 'divi') { const dv = Math.round(stockVal(i) * 0.006); if (dv > 0) { p.cash += dv; if (i === 0) notes.push(`存股達人：領到股利 $${fmt(dv)}`); } }
+    if (p.loan > 0) { const it = Math.round(p.loan * LOAN_RATE); p.cash -= it; if (i === 0) notes.push(`融資利息 $${fmt(it)}（借款 $${fmt(p.loan)}，維持率 ${Math.round(mRatio(i) * 100)}%）`); }
+    if (p.crypto) { const r = Math.random(), m = r < 0.45 ? 0 : r < 0.8 ? 2 : 4, got = p.crypto * m; p.cash += got; if (i === 0) notes.push(`加密幣 $${p.crypto}：${m ? '翻 ' + m + ' 倍，拿回 $' + got : '歸零了…'}`); p.crypto = 0; }
+    p.shorts.forEach(o => { const pnl = Math.round((o.p0 - COMP[o.id][2]) * o.q); p.cash += pnl; if (i === 0) notes.push(`放空 ${COMP[o.id][0]} ${o.q} 股（$${o.p0.toFixed(1)} → $${COMP[o.id][2].toFixed(1)}）：${pnl >= 0 ? '賺 $' + fmt(pnl) : '賠 $' + fmt(-pnl)}`); }); p.shorts = [];
+    p.bonds = p.bonds.filter(b => { if (day >= b.due) { p.cash += 600; if (i === 0) notes.push('公債到期，拿回本息 $600'); return false; } return true; });
+    p.nofee = false;
+  });
+  for (let i = 0; i < 4; i++) if (!PL[i].out && PL[i].loan > 0 && mRatio(i) < MAINT) await marginCall(i);
+  for (let i = 0; i < 4; i++) if (!PL[i].out && PL[i].cash < 0) await settleDebt(i, '收盤結算（融資、放空等部位）');
+  nextNews = pickNews(); day++; sfx('bell'); marketMood = up ? 'bull' : 'bear';
+  hud(0);
+  await ask(`第 ${day - 1} 日收盤`, `<p class="qq">「${n.t}」</p><p>${effectText(n.e)}</p><p>大盤指數 <b>${idx0.toLocaleString()}</b> → <b class="${up ? 'up' : 'dn'}">${idx1.toLocaleString()}（${up ? '+' : ''}${((idx1 / idx0 - 1) * 100).toFixed(2)}%）</b></p>${notes.length ? '<div class="exp">' + notes.join('<br>') + '</div>' : ''}`,
+    [{ label: '開始下一個交易日', value: 1, cls: 'pri' }], { timeout: auto ? 2500 : 0 });
+}
+async function gameOver(w, kind) {
+  const m = MODES[CFG.mode], g = goalOf(); busy = true; auto = false;
+  let rk = PL.map((p, i) => ({ i, v: p.out ? -1 : worth(i) })).sort((a, b) => b.v - a.v);
+  if (kind === 'last') w = aliveIdx()[0];
+  if (w != null) rk = [rk.find(r => r.i === w), ...rk.filter(r => r.i !== w)];
+  const why = kind === 'bust' ? `💥 你破產出局了…現金和股票都付不出欠款。目前領先的是 ${PL[rk[0].i].name}。` : kind === 'last' ? `🏆 其他玩家都破產了，${PL[w].name} 是最後的贏家！` : w != null ? `${m.icon} ${PL[w].name} 最先達成「${m.name}」目標 ${m.unit(g)}，第 ${Math.min(day, MAXDAY)} 天提前獲勝！` : `${MODES[CFG.mode].icon} 第 ${MAXDAY} 日收盤，比總淨值：${PL[rk[0].i].name} 最高。`;
+  sfx('bell');
+  await ask(kind === 'bust' ? '你破產了' : rk[0].i === 0 ? '恭喜你獲勝！' : `${PL[rk[0].i].name} 獲勝`, `<p class="qq">${why}</p>` + rk.map((r, k) => `<p>${k + 1}. <img src="${PL[r.i].img}" style="width:28px;vertical-align:-8px"> ${PL[r.i].name}${PL[r.i].out ? ' <b style="color:#e5484d">破產</b>' : ''}　淨值 <b>$${fmt(Math.max(0, r.v))}</b></p>`).join(''), [{ label: '再玩一局', value: 1, cls: 'pri' }]);
+  LS.del('fm_auto'); LS.del('fm_timed'); location.reload();
+}
+
+/* ===== 回合 ===== */
+function readyHuman() {
+  SPD = baseSpd(); waiting = true; busy = false; PL[0].orders = abOf(0) === 'trade' ? 4 : 3; PL[0].gachaUsed = false; hud(0); LS.set('fm_auto', gameSnap()); trySave(true);
+  $('go').disabled = false;
+  if (PL[0].frozen) toast('帳戶凍結中<small>這回合不能交易、不能用卡，直接擲骰</small>', 2000);
+  if (auto) setTimeout(() => turn(), 500);
+}
+async function turn() {
+  if (busy) return;
+  busy = true; waiting = false; $('go').disabled = true;
+  const i = cur, p = PL[i], ch = chars[i]; follow = ch; hud(i);
+  await wait(400);
+  if (i !== 0 || auto) await aiPre(i);
+  const head0 = () => ch.position.clone().add(new THREE.Vector3(0, 2.0, 0));
+  if (p.jail) {   // 監獄：付保釋金或關一回合
+    const bail = p.cash >= 500 && ((i === 0 && !auto) ? await ask('在監獄裡', '<p>你被關在監獄裡。</p><p>要付 <b>$500 保釋金</b>馬上出獄擲骰，還是乖乖待一回合？</p>', [{ label: '付 $500 保釋', value: 1, cls: 'pri' }, { label: '待一回合', value: 0 }]) : p.cash > 2500);
+    p.jail = 0;
+    if (bail) { p.cash -= 500; pop('-$500 保釋', '#e5484d', head0()); toast(`${p.name} 付保釋金出獄`); hud(i); await wait(700); }
+    else { pop('關禁閉…', '#7c8796', head0()); toast(`${p.name} 在監獄待一回合<small>下回合就能出來</small>`); if (p.frozen) p.frozen--; if (p.nocard) p.nocard--; await wait(1100); return endTurn(i); } }
+  if (p.hosp) { p.hosp = 0; pop('住院休養…', '#7c8796', head0()); toast(`${p.name} 在醫院休養一回合`); if (p.frozen) p.frozen--; if (p.nocard) p.nocard--; await wait(1100); return endTurn(i); }
+  if (!fxSkip(i)) await preRollTalk(i);
+  const roll = async fx => (fxSkip(i) ? quickRoll : rollAnim)(i, fx || 1 + Math.floor(Math.random() * 6));
+  let n;
+  if (p.fixed) { const fx = p.fixed; p.fixed = 0; n = await roll(fx); }
+  else n = await roll();
+  if (p.double) { p.double = false; const n2 = await roll(); n += n2; pop('雙倍骰 ' + n + ' 點', '#f97316', head0()); await wait(500); }
+  if (p.one) { p.one = false; n = 1; pop('大塞車 只走 1 步', '#e5484d', head0()); await wait(700); }
+  if (p.slow) { p.slow = 0; n = Math.max(1, Math.ceil(n / 2)); pop('香蕉皮 只走 ' + n + ' 步', '#e5484d', head0()); await wait(700); }
+  let route = 'ring'; const met = [], metP = new Set();
+  for (let s = 0; s < n; s++) {
+    if (where[i] === FORK) route = (i === 0 && !auto) ? await ask('岔路', '<p>要走哪一條路？</p><p>外環：公司格多，認購機會多，還會經過監獄、醫院和警察局。<br>中間木橋：知識挑戰、金融卡和特殊卡比較多。</p>', [{ label: '走外環', value: 'ring', cls: 'pri' }, { label: '走木橋', value: 'short' }]) : (Math.random() < 0.5 ? 'short' : 'ring');
+    const nt = next(where[i], route), a = ch.position.clone(), b = spot(i, nt);
+    ch.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+    await tween(280, k => { ch.position.lerpVectors(a, b, k); ch.position.y = a.y + (b.y - a.y) * k + Math.sin(k * Math.PI) * 0.55; const sq = 1 - Math.sin(k * Math.PI) * 0.1; ch.scale.set(1.35, 1.35 * sq, 1.35); });
+    sfx('hop'); const tg = tileMeshes[nt]; tween(200, k => tg.position.y = 0.4 - Math.sin(k * Math.PI) * 0.08);
+    where[i] = nt; npcs.forEach(nn => { if (nn.t === nt && !met.includes(nn)) met.push(nn); }); PL.forEach((_, j) => { if (j !== i && !PL[j].out && where[j] === nt) metP.add(j); });
+    if (nt === 0) { if (p.nosalary) { p.nosalary = false; pop('停發薪水…', '#e5484d', ch.position.clone().add(new THREE.Vector3(0, 1.6, 0))); } else { const sal = abOf(i) === 'salary' ? 700 : 500; p.cash += sal; if (abOf(i) === 'alien' && p.cards.length < HAND_MAX) { const kk = drawCard(i); toast(`${p.name} 收到外星補給<small>多抽一張「${CARD[kk].name}」</small>`, 1600); } pop('+$' + sal, '#22b573', ch.position.clone().add(new THREE.Vector3(0, 1.6, 0))); } }
+  }
+  ch.rotation.y = 0.3;
+  if (p.frozen) p.frozen--; if (p.nocard) p.nocard--;
+  for (const nn of met) if (!nn.gone) await npcMeet(i, nn);
+  // 狹路相逢：電腦走過別人身邊會出特殊卡；被人走過的電腦也會反擊
+  for (const j of metP) {
+    if ((i !== 0 || auto) && Math.random() < aip().enc && await aiAttack(i, j, '⚔ 狹路相逢！')) continue;
+    if (j !== 0 && Math.random() < aip().rea && !PL[j].jail && !PL[j].hosp) await aiAttack(j, i, `⚔ ${PL[j].name} 反擊！`);
+  }
+  await landOn(i, ch.position.clone().add(new THREE.Vector3(0, 2.0, 0)));
+  if (PL[0].out) return gameOver(null, 'bust');
+  await wait(i === 0 ? 500 : 900);
+  return endTurn(i);
+}
+async function endTurn(i) {
+  trySave(true);
+  if (PL[0].out) return gameOver(null, 'bust');
+  if (aliveIdx().length === 1) return gameOver(0, 'last');
+  do { cur = (cur + 1) % 4; } while (PL[cur].out && cur !== 0);
+  { const w = checkWin(); if (w != null) return gameOver(w); }
+  if (cur === 0) { await closeDay(); if (PL[0].out) return gameOver(null, 'bust'); if (aliveIdx().length === 1) return gameOver(0, 'last'); const w = checkWin(); if (w != null) return gameOver(w); if (day > MAXDAY) return gameOver(); }
+  SPD = baseSpd() * (cur !== 0 && SET.aiFast ? 0.4 : 1);
+  follow = chars[cur]; hud(cur);
+  if (cur === 0) readyHuman();
+  else { busy = false; await wait(300); turn(); }
+}
+$('go').onclick = () => { if (cur === 0 && waiting && !busy) turn(); };
+$('auto').onclick = () => { auto = !auto; $('auto').classList.toggle('on', auto); if (auto && cur === 0 && waiting && !busy) turn(); };

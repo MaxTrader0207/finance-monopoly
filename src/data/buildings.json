@@ -1,0 +1,26 @@
+[
+  {
+    "k": "shop",
+    "name": "店面",
+    "rate": 4,
+    "mul": 0
+  },
+  {
+    "k": "office",
+    "name": "辦公大樓",
+    "rate": 9,
+    "mul": 10
+  },
+  {
+    "k": "mall",
+    "name": "百貨公司",
+    "rate": 16,
+    "mul": 22
+  },
+  {
+    "k": "tower",
+    "name": "摩天大樓",
+    "rate": 25,
+    "mul": 38
+  }
+]

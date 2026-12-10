@@ -1,0 +1,334 @@
+{
+  "dice": {
+    "name": "遙控骰子",
+    "col": "#ff7a00",
+    "desc": "指定下一次擲骰的點數（1～6）。",
+    "svg": "<rect x=\"6\" y=\"6\" width=\"28\" height=\"28\" rx=\"6\" fill=\"#fff\"/><circle cx=\"14\" cy=\"14\" r=\"3\" fill=\"currentColor\"/><circle cx=\"26\" cy=\"26\" r=\"3\" fill=\"currentColor\"/><circle cx=\"20\" cy=\"20\" r=\"3\" fill=\"currentColor\"/>"
+  },
+  "insider": {
+    "name": "內線消息",
+    "col": "#1e5eff",
+    "desc": "先看到下一則收盤新聞，提早布局買賣。",
+    "svg": "<circle cx=\"17\" cy=\"17\" r=\"10\" fill=\"none\" stroke=\"#fff\" stroke-width=\"4\"/><path d=\"M25 25l9 9\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\"/>"
+  },
+  "call": {
+    "name": "買權 Call",
+    "col": "#e02424",
+    "desc": "付 $300 權利金。下次收盤大盤上漲，拿回 $900；沒漲則權利金歸零。最多只賠權利金。",
+    "svg": "<path d=\"M6 30l10-10 6 6 12-14\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M26 8h8v8\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/>"
+  },
+  "put": {
+    "name": "賣權 Put",
+    "col": "#12a150",
+    "desc": "付 $300 權利金。下次收盤大盤下跌，拿回 $900；沒跌則權利金歸零。可用來避險。",
+    "svg": "<path d=\"M6 10l10 10 6-6 12 14\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M26 32h8v-8\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/>"
+  },
+  "guard": {
+    "name": "護盤卡",
+    "col": "#7c3aed",
+    "desc": "下次收盤時，若你的持股市值下跌，系統補回跌掉的金額。",
+    "svg": "<path d=\"M20 3l14 5v10c0 9-6 16-14 19C12 34 6 27 6 18V8z\" fill=\"#fff\"/><path d=\"M13 20l5 5 9-10\" stroke=\"currentColor\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/>"
+  },
+  "margin": {
+    "name": "融資加碼",
+    "col": "#8b5a2b",
+    "desc": "下一次認購上限變 25 股，只需先付 6 成（借款會一直保留、每天付 1.5% 利息，維持率低於 130% 會被斷頭）；其餘 4 成是借款，下次收盤連同 2% 利息自動扣還。",
+    "svg": "<path d=\"M8 30h24M12 30V16M20 30V10M28 30V20\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M20 4v6\" stroke=\"#fff\" stroke-width=\"3\"/>"
+  },
+  "double": {
+    "name": "雙倍骰子",
+    "col": "#ff4fa3",
+    "desc": "這回合擲兩顆骰子，點數相加，一口氣走更遠。",
+    "svg": "<rect x=\"3\" y=\"9\" width=\"18\" height=\"18\" rx=\"4\" fill=\"#fff\"/><rect x=\"19\" y=\"13\" width=\"18\" height=\"18\" rx=\"4\" fill=\"#fff\" stroke=\"currentColor\" stroke-width=\"2\"/><circle cx=\"12\" cy=\"18\" r=\"2.4\" fill=\"currentColor\"/><circle cx=\"24\" cy=\"18\" r=\"2.2\" fill=\"currentColor\"/><circle cx=\"32\" cy=\"26\" r=\"2.2\" fill=\"currentColor\"/>"
+  },
+  "dividend": {
+    "name": "除息日",
+    "col": "#8cc63f",
+    "desc": "立刻領取現金股利：每張持股發放股價的 3%。持股越多領越多。",
+    "svg": "<circle cx=\"20\" cy=\"20\" r=\"13\" fill=\"#fff\"/><text x=\"20\" y=\"27\" font-size=\"19\" font-weight=\"900\" text-anchor=\"middle\" fill=\"currentColor\">息</text>"
+  },
+  "buyback": {
+    "name": "庫藏股",
+    "col": "#0aa3d1",
+    "desc": "選一家你持有的公司宣布買回自家股票，股價立刻上漲 8%。",
+    "svg": "<path d=\"M6 30l9-9 6 5 12-14\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M27 10h8v8\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/>"
+  },
+  "etf": {
+    "name": "ETF 一籃子",
+    "col": "#4338ca",
+    "desc": "四個產業各隨機送你 2 股，一張卡就做到分散投資。",
+    "svg": "<path d=\"M6 16h28l-4 18H10z\" fill=\"#fff\"/><circle cx=\"13\" cy=\"12\" r=\"4\" fill=\"#ffd23f\"/><circle cx=\"20\" cy=\"9\" r=\"4\" fill=\"#4fc3ff\"/><circle cx=\"27\" cy=\"12\" r=\"4\" fill=\"#7ed957\"/>"
+  },
+  "bond": {
+    "name": "公債",
+    "col": "#5b6b80",
+    "desc": "付 $500 買進公債，3 個交易日後連本帶息拿回 $600。最穩健的選擇。",
+    "svg": "<rect x=\"7\" y=\"6\" width=\"26\" height=\"28\" rx=\"3\" fill=\"#fff\"/><path d=\"M12 14h16M12 20h16M12 26h10\" stroke=\"currentColor\" stroke-width=\"3\"/>"
+  },
+  "crypto": {
+    "name": "加密幣",
+    "col": "#d9a400",
+    "desc": "付 $300 買進加密幣。收盤時可能歸零，也可能翻 2 倍或 4 倍。波動非常大！",
+    "svg": "<circle cx=\"20\" cy=\"20\" r=\"14\" fill=\"#fff\"/><text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"currentColor\">₿</text>"
+  },
+  "nofee": {
+    "name": "免手續費",
+    "col": "#14b8a6",
+    "desc": "今天收盤前，所有買賣股票都免手續費（證交稅照收）。",
+    "svg": "<circle cx=\"20\" cy=\"20\" r=\"14\" fill=\"#fff\"/><text x=\"20\" y=\"26\" font-size=\"16\" font-weight=\"900\" text-anchor=\"middle\" fill=\"currentColor\">0%</text>"
+  },
+  "lawyer": {
+    "name": "律師團",
+    "col": "#6d28d9",
+    "passive": true,
+    "desc": "被動卡：放在手上就有效。下一次要進監獄或住院時，律師團幫你擋下來。",
+    "svg": "<path d=\"M20 5v28M10 33h20M8 12h24\" stroke=\"#fff\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M8 12l-5 10h10zM32 12l-5 10h10z\" fill=\"#fff\"/>"
+  },
+  "shield": {
+    "name": "防火牆",
+    "col": "#0f766e",
+    "passive": true,
+    "desc": "被動卡：放在手上就有效。自動擋下對手用在你身上的下一張特殊卡。",
+    "svg": "<rect x=\"6\" y=\"8\" width=\"28\" height=\"24\" rx=\"3\" fill=\"#fff\"/><path d=\"M6 16h28M6 24h28M16 8v8M24 16v8M14 24v8M28 24v8\" stroke=\"currentColor\" stroke-width=\"2.5\"/>"
+  },
+  "salary": {
+    "name": "加薪通知",
+    "col": "#0b6e4f",
+    "desc": "老闆幫你加薪！立刻多領一次起點薪水 $500。",
+    "svg": "<rect x=\"5\" y=\"11\" width=\"30\" height=\"18\" rx=\"3\" fill=\"#fff\"/><circle cx=\"20\" cy=\"20\" r=\"5\" fill=\"currentColor\"/>"
+  },
+  "taxfree": {
+    "name": "退稅單",
+    "col": "#c7925a",
+    "desc": "下一次走到稅務局或付醫藥費時，全部免付。",
+    "svg": "<rect x=\"8\" y=\"5\" width=\"24\" height=\"30\" rx=\"3\" fill=\"#fff\"/><text x=\"20\" y=\"27\" font-size=\"17\" font-weight=\"900\" text-anchor=\"middle\" fill=\"currentColor\">稅</text><path d=\"M6 34L34 6\" stroke=\"currentColor\" stroke-width=\"3.5\"/>"
+  },
+  "ipo": {
+    "name": "新股抽籤",
+    "col": "#9d174d",
+    "desc": "抽中新股！隨機一家公司，以 7 折認購 10 股（現金不夠就能買多少買多少）。",
+    "svg": "<path d=\"M10 6h20l-3 28H13z\" fill=\"#fff\"/><path d=\"M15 12l1 18M20 12v18M25 12l-1 18\" stroke=\"currentColor\" stroke-width=\"2.5\"/>"
+  },
+  "quizx2": {
+    "name": "學霸光環",
+    "col": "#c026d3",
+    "desc": "下一次知識挑戰答對，獎金加倍。",
+    "svg": "<path d=\"M4 16l16-8 16 8-16 8z\" fill=\"#fff\"/><path d=\"M11 20v8c5 4 13 4 18 0v-8\" stroke=\"#fff\" stroke-width=\"3.5\" fill=\"none\"/>"
+  },
+  "short": {
+    "name": "放空單",
+    "col": "#0f3d73",
+    "desc": "選一家公司放空 30 股：下次收盤若股價下跌，賺到價差；若上漲就要賠。放空的風險沒有上限！",
+    "svg": "<path d=\"M6 10l10 10 6-6 12 14\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M26 28h9v-9\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/>"
+  },
+  "audit": {
+    "atk": true,
+    "name": "查稅通知",
+    "col": "#ef4444",
+    "desc": "國稅局上門！目標立刻繳交現金的 10%（至少 $200）。",
+    "svg": "<rect x=\"8\" y=\"5\" width=\"24\" height=\"30\" rx=\"3\" fill=\"#fff\"/><text x=\"20\" y=\"27\" font-size=\"18\" font-weight=\"900\" text-anchor=\"middle\" fill=\"currentColor\">稅</text>"
+  },
+  "freeze": {
+    "atk": true,
+    "name": "銀管會檢舉",
+    "col": "#5ad1f0",
+    "desc": "檢舉成功！目標下一回合不能交易、不能用卡。",
+    "svg": "<path d=\"M20 4v32M6 12l28 16M6 28l28-16\" stroke=\"#fff\" stroke-width=\"4\" stroke-linecap=\"round\"/>"
+  },
+  "police": {
+    "atk": true,
+    "name": "報警",
+    "col": "#2f6fe4",
+    "desc": "向警察檢舉炒股！目標直接被送進監獄，關 1 回合。",
+    "svg": "<path d=\"M20 4l14 6-2 16-12 10L8 26 6 10z\" fill=\"#fff\"/><path d=\"M20 12l2.5 5 5.5.6-4 3.8 1 5.4-5-2.6-5 2.6 1-5.4-4-3.8 5.5-.6z\" fill=\"currentColor\"/>"
+  },
+  "virus": {
+    "atk": true,
+    "name": "流感病毒",
+    "col": "#84cc16",
+    "desc": "目標得了流感，送醫院住院 1 回合，還要付醫藥費 $300。",
+    "svg": "<circle cx=\"20\" cy=\"20\" r=\"9\" fill=\"#fff\"/><path d=\"M20 5v6M20 29v6M5 20h6M29 20h6M9 9l4 4M27 27l4 4M31 9l-4 4M13 27l-4 4\" stroke=\"#fff\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>"
+  },
+  "steal": {
+    "atk": true,
+    "name": "扒手",
+    "col": "#a1a1aa",
+    "desc": "偷偷摸走目標手上隨機一張卡片，放進你的手牌。",
+    "svg": "<path d=\"M8 22c0-8 5-14 12-14s12 6 12 14v10H8z\" fill=\"#fff\"/><rect x=\"11\" y=\"16\" width=\"18\" height=\"5\" rx=\"2\" fill=\"currentColor\"/>"
+  },
+  "rumor": {
+    "atk": true,
+    "name": "放空謠言",
+    "col": "#ec4899",
+    "desc": "散布假消息！目標持股市值最大的那家公司，股價立刻下跌 10%。",
+    "svg": "<path d=\"M6 10h22v14H16l-7 6v-6H6z\" fill=\"#fff\"/><text x=\"17\" y=\"22\" font-size=\"13\" font-weight=\"900\" text-anchor=\"middle\" fill=\"currentColor\">▼▼</text>"
+  },
+  "swap": {
+    "atk": true,
+    "name": "乾坤大挪移",
+    "col": "#a855f7",
+    "desc": "和目標交換所在位置。",
+    "svg": "<path d=\"M8 14h22l-6-6M32 26H10l6 6\" stroke=\"#fff\" stroke-width=\"4.5\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+  },
+  "collect": {
+    "atk": true,
+    "name": "催收電話",
+    "col": "#f59e0b",
+    "desc": "打電話催討欠款，目標要付給你 $300。",
+    "svg": "<path d=\"M10 6c-3 0-5 3-4 6 3 10 10 17 20 21 3 1 6-1 6-4l-6-5-4 3c-4-2-7-5-9-9l3-4z\" fill=\"#fff\"/>"
+  },
+  "banana": {
+    "atk": true,
+    "name": "香蕉皮",
+    "col": "#facc15",
+    "desc": "在目標腳下丟香蕉皮，他下一次擲骰的點數減半。",
+    "svg": "<path d=\"M8 28c10 4 22-2 25-16l-4-2c-2 10-10 15-19 14z\" fill=\"#fff\"/><path d=\"M29 10l2-5\" stroke=\"#fff\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+  },
+  "takeover": {
+    "atk": true,
+    "name": "惡意收購",
+    "col": "#a0673a",
+    "desc": "用市價強制買下目標手上某家公司 3 股，有機會搶下董事長寶座！（你要付得起股款）",
+    "svg": "<path d=\"M6 22l8-8h6l4 4h6l4 4-8 8H14z\" fill=\"#fff\"/><path d=\"M14 14l-4-6M26 18l6-8\" stroke=\"#fff\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+  },
+  "scam": {
+    "atk": true,
+    "name": "詐騙簡訊",
+    "col": "#fb7c2c",
+    "desc": "目標點了詐騙連結，損失現金 $400。現實中收到可疑簡訊記得先查證！",
+    "svg": "<rect x=\"11\" y=\"4\" width=\"18\" height=\"32\" rx=\"4\" fill=\"#fff\"/><text x=\"20\" y=\"25\" font-size=\"15\" font-weight=\"900\" text-anchor=\"middle\" fill=\"currentColor\">!</text>"
+  },
+  "margincall": {
+    "atk": true,
+    "name": "追繳令",
+    "col": "#7f1d1d",
+    "desc": "若目標有融資借款，立刻連 2% 利息強制還清；沒有借款就罰 $350。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">追</text>"
+  },
+  "robin": {
+    "atk": true,
+    "name": "劫富濟貧",
+    "col": "#4ade80",
+    "desc": "目標現金比你多時，把差額的 20% 轉給你。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">劫</text>"
+  },
+  "treat": {
+    "atk": true,
+    "name": "請客",
+    "col": "#f9a8d4",
+    "desc": "目標請全場吃飯，付給其他每位玩家各 $150。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">請</text>"
+  },
+  "deptax": {
+    "atk": true,
+    "name": "存款稅",
+    "col": "#0e7490",
+    "desc": "目標的定存被扣 15%。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">存</text>"
+  },
+  "traffic": {
+    "atk": true,
+    "name": "大塞車",
+    "col": "#c2410c",
+    "desc": "目標下一次擲骰固定只走 1 步。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">塞</text>"
+  },
+  "nocard": {
+    "atk": true,
+    "name": "禁卡令",
+    "col": "#be185d",
+    "desc": "目標下一回合不能使用任何卡片（被動卡仍有效）。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">禁</text>"
+  },
+  "nobuy": {
+    "atk": true,
+    "name": "禁止認購",
+    "col": "#6d28d9",
+    "desc": "目標下一次踩到公司格時不能認購股票。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">購</text><path d=\"M7 33L33 7\" stroke=\"#fff\" stroke-width=\"3.5\"/>"
+  },
+  "sendstart": {
+    "atk": true,
+    "name": "遣返起點",
+    "col": "#14b8a6",
+    "desc": "把目標送回起點（不會領到薪水）。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">返</text>"
+  },
+  "magnet": {
+    "atk": true,
+    "name": "磁鐵吸引",
+    "col": "#93c5fd",
+    "desc": "把目標吸到你所在的格子。",
+    "svg": "<path d=\"M10 8v12a10 10 0 0020 0V8h-6v12a4 4 0 01-8 0V8z\" fill=\"#fff\"/><path d=\"M10 8h6v5h-6zM24 8h6v5h-6z\" fill=\"currentColor\"/>"
+  },
+  "discard": {
+    "atk": true,
+    "name": "撕卡",
+    "col": "#78350f",
+    "desc": "撕掉目標隨機 2 張手牌。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">撕</text>"
+  },
+  "copy": {
+    "atk": true,
+    "name": "複製卡",
+    "col": "#818cf8",
+    "desc": "複製目標手上隨機一張卡給你（目標的卡不會消失）。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">複</text>"
+  },
+  "dumpstock": {
+    "atk": true,
+    "name": "恐慌拋售",
+    "col": "#166534",
+    "desc": "目標持股市值最大的公司被強制以 8 折賣掉 8 股。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">拋</text>"
+  },
+  "demolish": {
+    "atk": true,
+    "name": "拆除令",
+    "col": "#ca8a04",
+    "desc": "目標當董事長的一家公司，建築降一級（店面不能再降）。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">拆</text>"
+  },
+  "voidpos": {
+    "atk": true,
+    "name": "交割違約",
+    "col": "#475569",
+    "desc": "目標進行中的買權、賣權、放空、加密幣、漲跌預測全部作廢，本金拿不回來。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">廢</text>"
+  },
+  "crashind": {
+    "atk": true,
+    "name": "產業利空",
+    "col": "#f0abfc",
+    "desc": "目標持股最多的那個產業，所有公司股價一起下跌 5%。",
+    "svg": "<path d=\"M8 10l8 8 6-5 10 13\" stroke=\"#fff\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M24 27h9v-9\" stroke=\"#fff\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/>"
+  },
+  "tollx2": {
+    "atk": true,
+    "name": "過路費加倍",
+    "col": "#fca5a5",
+    "desc": "目標下一次付服務費時要付雙倍。",
+    "svg": "<text x=\"20\" y=\"26\" font-size=\"17\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">×2</text>"
+  },
+  "jinx": {
+    "atk": true,
+    "name": "霉運符",
+    "col": "#4338ca",
+    "desc": "對目標施放霉運：損失 $200～$600，或弄丟一張手牌。",
+    "svg": "<text x=\"20\" y=\"27\" font-size=\"20\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">霉</text>"
+  },
+  "tired": {
+    "atk": true,
+    "name": "熬夜卡",
+    "col": "#fdba74",
+    "desc": "目標熬夜頭昏，下一次知識挑戰直接答錯。",
+    "svg": "<text x=\"20\" y=\"26\" font-size=\"18\" font-weight=\"900\" text-anchor=\"middle\" fill=\"#fff\">Zz</text>"
+  },
+  "nosalary": {
+    "atk": true,
+    "name": "停發薪水",
+    "col": "#10b981",
+    "desc": "目標公司周轉不靈，他下一次經過起點領不到薪水。",
+    "svg": "<rect x=\"5\" y=\"11\" width=\"30\" height=\"18\" rx=\"3\" fill=\"#fff\"/><circle cx=\"20\" cy=\"20\" r=\"5\" fill=\"currentColor\"/><path d=\"M6 34L34 6\" stroke=\"#fff\" stroke-width=\"3.5\"/>"
+  }
+}

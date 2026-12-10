@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 資料檢查
+        run: npm run check:data
+      - name: 型別檢查
+        run: npm run typecheck
+      - name: 建置（單一 HTML）
+        run: npx vite build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 安裝 Playwright
+        run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: 冒煙測試
+        run: python tests/smoke_test.py
+      - name: 勝利動畫測試（阿發、嗶嗶）
+        run: python tests/victory_test.py --only 0,4 --no-extra
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-build
+          path: |
+            dist/index.html
+            victory_report.md
+            vt_*.png

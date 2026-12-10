@@ -1,0 +1,55 @@
+// @ts-nocheck — 遊戲主程式片段：建置時依檔名順序串接成同一個模組（見 vite.config.ts），變數彼此共用。
+/* ===== 獨立模組 4-4：單人關卡模式 =====
+   10 個關卡，各有固定角色、天數、難度、目標與教學重點；進度存在 fm_camp */
+const chairsOf = i => COMP.filter((_, id) => chairOf[id] === i).length;
+// 每種關卡目標的判定方式（關卡文字與數值在 data/campaign.json，用 goal 代號對應）
+const CAMP_GOALS = {
+  networth: { val: () => worth(0) },
+  quiz: { val: () => PL[0].qok || 0 },
+  chairs: { val: () => chairsOf(0) },
+  skyscraper: { val: () => COMP.filter((_, id) => chairOf[id] === 0 && BTYPE[id] === 3).length },
+  stockvalue: { val: () => stockVal(0) },
+  diversify: { val: () => Math.min(PL[0].bondU || 0, 6) / 6 + Math.min(Object.keys(PL[0].hold).length, 4) / 4 >= 2 ? 1 : 0, prog: () => `公債 ${PL[0].bondU || 0}/6・持股 ${Object.keys(PL[0].hold).length}/4 家` },
+  futures: { val: () => PL[0].futPnl || 0 },
+  comeback: { val: () => PL.map((_, k) => k).filter(k => !PL[k].out).sort((a, b) => worth(b) - worth(a))[0] === 0 ? 1 : 0, setup: () => { PL[0].cash = Math.max(500, PL[0].cash - 3000); }, prog: () => `目前第 ${PL.map((_, k) => k).filter(k => !PL[k].out).sort((a, b) => worth(b) - worth(a)).indexOf(0) + 1} 名` },
+  invasion: { val: () => PL.filter((p, k) => k && p.out).length },
+  final: { val: () => (PL.map((_, k) => k).filter(k => !PL[k].out).sort((a, b) => worth(b) - worth(a))[0] === 0 && worth(0) >= 12000) ? 1 : 0, prog: () => `淨值 $${fmt(worth(0))}` }
+};
+const CAMP_LV = CAMPAIGN.map(L => ({ ...L, ...CAMP_GOALS[L.goal] }));
+const CAMP = { lv: null, idx: -1 };
+const campSave = () => LS.get('fm_camp') || {};
+const campStars = k => campSave()[k] || 0;
+const campOpen = k => k === 0 || campStars(k - 1) > 0;
+function campProgText(L) { if (L.prog) return L.prog(); const v = L.val(); return L.money ? `$${fmt(Math.round(v))} / $${fmt(L.target)}` : L.target > 100 ? `$${fmt(Math.round(v))} / $${fmt(L.target)}` : `${Math.round(v)} / ${L.target} ${L.unit || ''}`; }
+const campDone = () => CAMP.lv && CAMP.lv.val() >= CAMP.lv.target;
+// 關卡選單
+function campMenu() {
+  const body = () => `<p class="cxnote">依序挑戰 10 個關卡，每關有固定角色和目標。過關才會解鎖下一關；越快過關星星越多。</p><div class="cpgrid">${CAMP_LV.map((L, k) => { const st = campStars(k), op = campOpen(k);
+    return `<button class="cp${op ? '' : ' lock'}" data-cp="${k}" ${op ? '' : 'disabled'}><i>${k + 1}</i><b>${L.name}</b><small>${op ? L.goalText : '🔒 先通過上一關'}</small><span>${'★'.repeat(st)}<u>${'★'.repeat(3 - st)}</u></span>${L.cid != null && ROSTER[L.cid].img ? `<img src="${ROSTER[L.cid].img}" alt="">` : '<em>自選</em>'}</button>`; }).join('')}</div>`;
+  const pr = ask('🏆 關卡挑戰', body(), [{ label: '返回', value: 0 }], { hd: 'c' });
+  const bd = $('modal').querySelector('.mbd'); bd.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { LS.set('fm_campnext', +b.dataset.cp); location.reload(); });
+  $('modal').querySelector('.mbox').classList.add('wide', 'csbox'); return pr;
+}
+// 開局：由 startGame 呼叫
+async function campSetup() {
+  const L = CAMP.lv; let cid = L.cid; if (cid == null) { cid = await selectChar(); if (cid == null) cid = 0; }
+  CFG.mode = 'wealth'; CFG.ai = L.ai; const rest = ROSTER.map((_, k) => k).filter(k => k !== cid).sort(() => Math.random() - 0.5).slice(0, 3);
+  setCast([cid, ...rest]); dealStart(); PL.forEach((p, i) => { if (abOf(i) === 'rich') p.cash += 500; }); if (L.setup) L.setup();
+}
+// 掛勾：勝負判定、目標列、開局說明、結算
+{ const _cw = checkWin; checkWin = () => CAMP.lv ? (!CAMP.lv.end && campDone() ? 0 : null) : _cw(); }
+{ const _rg = renderGoal; renderGoal = () => { if (!CAMP.lv) return _rg(); const el = $('goal'); if (!el) return; const L = CAMP.lv;
+    el.innerHTML = `<b>🏆 第 ${CAMP.idx + 1} 關：${L.name}</b><span class="gs">${L.goalText}</span><small>${campProgText(L)}・剩 ${Math.max(0, MAXDAY - day + 1)} 天</small>`; }; }
+{ const _gb = goalBody; goalBody = () => { if (!CAMP.lv) return _gb(); const L = CAMP.lv;
+    return `<p class="qq">🏆 第 ${CAMP.idx + 1} 關：${L.name}</p><p>${L.story}</p><p>🎯 <b>目標：</b>${L.goalText}（${L.days} 天內${L.end ? '，最後一天收盤時判定' : '，達成就立刻過關'}）</p><p>🤖 電腦難度：${AIP[L.ai].name}</p><div class="gtip">💡 ${L.tip}</div><p class="cxnote">⭐ 過關 1 星；${L.end ? '最後淨值比第二名多 20% 以上 2 星、多 50% 以上 3 星' : '用不到 70% 的天數過關 2 星、不到 50% 3 星'}。</p>`; }; }
+{ const _go = gameOver; gameOver = async (w, kind) => { if (!CAMP.lv) return _go(w, kind);
+    busy = true; auto = false; const L = CAMP.lv, k = CAMP.idx, win = kind !== 'bust' && (L.end ? L.val() >= L.target : (kind === 'last' && campDone()) || (w === 0 && campDone()) || campDone());
+    let st = 0; if (win) { if (L.end) { const ws = PL.map((_, j) => j).filter(j => j && !PL[j].out).map(worth), r = worth(0) / Math.max(1, ...ws); st = r >= 1.5 ? 3 : r >= 1.2 ? 2 : 1; }
+      else { const used = Math.min(day, MAXDAY) / MAXDAY; st = used <= 0.5 ? 3 : used <= 0.7 ? 2 : 1; } const sv = campSave(); sv[k] = Math.max(sv[k] || 0, st); LS.set('fm_camp', sv); }
+    sfx(win ? 'bell' : 'ng'); LS.del('fm_auto'); LS.del('fm_timed');
+    const btns = win ? (k < CAMP_LV.length - 1 ? [{ label: '下一關 ▶', value: 'next', cls: 'pri' }] : []).concat([{ label: '關卡選單', value: 'menu' }, { label: '回標題', value: 'title' }]) : [{ label: '再挑戰一次', value: 'retry', cls: 'pri' }, { label: '關卡選單', value: 'menu' }, { label: '回標題', value: 'title' }];
+    const v = await ask(win ? `🎉 第 ${k + 1} 關過關！` : `第 ${k + 1} 關挑戰失敗`, `<p class="qq">${win ? '<span class="bigstar">' + '★'.repeat(st) + '<u>' + '★'.repeat(3 - st) + '</u></span>' : (kind === 'bust' ? '💥 你破產了……' : '⏰ 時間到，沒有達成目標。')}</p><p>目標：${L.goalText}　結果：${campProgText(L)}</p><p>天數：${Math.min(day, MAXDAY)} / ${MAXDAY}　淨值：$${fmt(Math.max(0, worth(0)))}</p>${win && k === CAMP_LV.length - 1 ? '<p class="qq">🏆 恭喜你通過全部關卡，成為真正的金融大富翁！</p>' : ''}`, btns, { hd: win ? 'c' : '' });
+    if (v === 'next') LS.set('fm_campnext', k + 1); else if (v === 'retry') LS.set('fm_campnext', k); else if (v === 'menu') LS.set('fm_campmenu', 1);
+    location.reload(); }; }
+{ const _gs = gameSnap; gameSnap = () => Object.assign(_gs(), { camp: CAMP.lv ? CAMP.idx : null }); }
+{ const _as = applySave; applySave = d => { if (d.camp != null && CAMP_LV[d.camp]) { CAMP.idx = d.camp; CAMP.lv = CAMP_LV[d.camp]; MAXDAY = CAMP.lv.days; } _as(d); }; }

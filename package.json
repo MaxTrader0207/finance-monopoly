@@ -1,0 +1,25 @@
+{
+  "name": "finance-monopoly",
+  "private": true,
+  "version": "0.8.0",
+  "type": "module",
+  "description": "金融大富翁（暫定）— Wei Studio",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run check:data && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "check:data": "node scripts/validate-data.mjs"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "0.160.0",
+    "acorn": "^8.19.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

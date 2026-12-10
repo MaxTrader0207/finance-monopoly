@@ -1,0 +1,9 @@
+#players{position:fixed;right:10px;top:58px;display:flex;flex-direction:column;gap:8px;width:190px}
+.pc{position:relative;display:flex;align-items:center;gap:8px;background:linear-gradient(#fffdf6,#f6e8cc);border:3px solid #fff;border-radius:16px;padding:6px 8px 6px 6px;box-shadow:0 4px 0 #c9b08a,0 6px 12px #0003;transition:transform .25s}
+.pc.cur{border-color:var(--gold);box-shadow:0 0 0 3px #ff8a1f,0 0 18px #ffc52e,0 4px 0 #c9b08a;transform:translateX(-8px)}
+.pc img{width:48px;height:48px;border-radius:50%;background:radial-gradient(#fff,#ffe1a8);border:3px solid #fff;box-shadow:0 2px 4px #0003;flex:none}
+.pc .no{position:absolute;left:-6px;top:-6px;width:20px;height:20px;border-radius:50%;color:#fff;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.pc .nm{font-weight:900;font-size:13px}
+.pc .v{font-size:12px;font-weight:700;color:#6b4f33;font-variant-numeric:tabular-nums}
+.pc .v i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:3px;font-style:normal;font-size:9px;color:#fff;text-align:center;line-height:14px;font-weight:900}
+.ic{background:#f5a623}.is{background:#e0457b}

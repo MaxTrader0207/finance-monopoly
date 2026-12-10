@@ -1,0 +1,182 @@
+[
+  {
+    "name": "芯星球",
+    "industry": "semi",
+    "price": 133.3,
+    "building": "mall"
+  },
+  {
+    "name": "晶光羽",
+    "industry": "semi",
+    "price": 97.8,
+    "building": "shop"
+  },
+  {
+    "name": "微粒寶",
+    "industry": "semi",
+    "price": 48.2,
+    "building": "office"
+  },
+  {
+    "name": "矽果果",
+    "industry": "semi",
+    "price": 72.5,
+    "building": "shop"
+  },
+  {
+    "name": "電路喵",
+    "industry": "semi",
+    "price": 88,
+    "building": "shop"
+  },
+  {
+    "name": "金庫貓",
+    "industry": "fin",
+    "price": 67.6,
+    "building": "office"
+  },
+  {
+    "name": "存錢筒",
+    "industry": "fin",
+    "price": 55,
+    "building": "shop"
+  },
+  {
+    "name": "金幣塔",
+    "industry": "fin",
+    "price": 32.9,
+    "building": "mall"
+  },
+  {
+    "name": "寶庫灣",
+    "industry": "fin",
+    "price": 41.5,
+    "building": "shop"
+  },
+  {
+    "name": "利息熊",
+    "industry": "fin",
+    "price": 28.8,
+    "building": "shop"
+  },
+  {
+    "name": "風車鳥",
+    "industry": "energy",
+    "price": 87,
+    "building": "office"
+  },
+  {
+    "name": "光合葉",
+    "industry": "energy",
+    "price": 51.1,
+    "building": "shop"
+  },
+  {
+    "name": "雷電豆",
+    "industry": "energy",
+    "price": 60.4,
+    "building": "office"
+  },
+  {
+    "name": "浪潮能",
+    "industry": "energy",
+    "price": 39.6,
+    "building": "shop"
+  },
+  {
+    "name": "太陽橘",
+    "industry": "energy",
+    "price": 45.2,
+    "building": "shop"
+  },
+  {
+    "name": "點點網",
+    "industry": "net",
+    "price": 106.1,
+    "building": "tower"
+  },
+  {
+    "name": "雲朵站",
+    "industry": "net",
+    "price": 58.8,
+    "building": "shop"
+  },
+  {
+    "name": "叮咚購",
+    "industry": "net",
+    "price": 71.5,
+    "building": "office"
+  },
+  {
+    "name": "泡泡聊",
+    "industry": "net",
+    "price": 44,
+    "building": "shop"
+  },
+  {
+    "name": "遊樂鴨",
+    "industry": "net",
+    "price": 63.3,
+    "building": "office"
+  },
+  {
+    "name": "晶片兔",
+    "industry": "semi",
+    "price": 66.4,
+    "building": "shop"
+  },
+  {
+    "name": "光刻狐",
+    "industry": "semi",
+    "price": 118.5,
+    "building": "mall"
+  },
+  {
+    "name": "封測龜",
+    "industry": "semi",
+    "price": 36.7,
+    "building": "shop"
+  },
+  {
+    "name": "保險鵝",
+    "industry": "fin",
+    "price": 47.3,
+    "building": "office"
+  },
+  {
+    "name": "債券羊",
+    "industry": "fin",
+    "price": 24.6,
+    "building": "shop"
+  },
+  {
+    "name": "氫氣球",
+    "industry": "energy",
+    "price": 34.8,
+    "building": "shop"
+  },
+  {
+    "name": "地熱獅",
+    "industry": "energy",
+    "price": 72.2,
+    "building": "office"
+  },
+  {
+    "name": "直播猴",
+    "industry": "net",
+    "price": 52.9,
+    "building": "shop"
+  },
+  {
+    "name": "外送狗",
+    "industry": "net",
+    "price": 38.4,
+    "building": "shop"
+  },
+  {
+    "name": "搜搜鯨",
+    "industry": "net",
+    "price": 94,
+    "building": "mall"
+  }
+]

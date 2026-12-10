@@ -1,0 +1,18 @@
+{
+  "semi": {
+    "name": "半導體",
+    "color": "#4fc3ff"
+  },
+  "fin": {
+    "name": "金融",
+    "color": "#ffb84d"
+  },
+  "energy": {
+    "name": "能源",
+    "color": "#7ed957"
+  },
+  "net": {
+    "name": "網路",
+    "color": "#ff7eb6"
+  }
+}

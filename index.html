@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>金融大富翁 3D 城鎮模擬畫面</title>
+</head>
+<body>
+<div id="date"><div class="bd">交易日</div><div class="n" id="dayN">6</div><div class="s" id="dayS">/20</div></div>
+<div id="news"><b>快訊</b><span id="newsT">AI 伺服器訂單爆量，半導體族群全面走揚</span></div>
+<div id="menu"><button data-m="行情"><svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:3px"><path d="M3 20h18M5 16l4-5 4 3 6-8" stroke="#e5484d" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>行情</button><button data-m="目標"><svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:3px"><circle cx="12" cy="12" r="9" fill="none" stroke="#e5484d" stroke-width="2.4"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#e5484d" stroke-width="2.4"/><circle cx="12" cy="12" r="1.6" fill="#e5484d"/></svg>目標</button><button data-m="資產"><svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:3px"><rect x="3" y="6" width="18" height="13" rx="3" fill="none" stroke="#16a34a" stroke-width="2.4"/><path d="M15 12h6v4h-6a2 2 0 010-4z" fill="#16a34a"/><path d="M6 6l9-3 1 3" stroke="#16a34a" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg>資產</button><button data-m="地圖"><svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:3px"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z" fill="#22b573"/><circle cx="12" cy="10" r="3" fill="#fff"/></svg>地圖</button><button data-m="卡片"><svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:3px"><rect x="3" y="5" width="12" height="16" rx="2" fill="#3b82f6"/><rect x="9" y="3" width="12" height="16" rx="2" fill="#ffc52e" stroke="#fff" stroke-width="1.5"/></svg>卡片</button><button data-m="指引"><svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:3px"><circle cx="12" cy="12" r="9.5" fill="#22b573"/><path d="M9.3 9.2a2.8 2.8 0 015.4 1c0 1.9-2.7 2.2-2.7 4" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.3" fill="#fff"/></svg>指引</button><button data-m="設定"><svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:3px"><circle cx="12" cy="12" r="8" fill="#8a6b4a"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></svg>設定</button><button data-m="存檔"><svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:3px"><path d="M4 4h13l3 3v13H4z" fill="#8b5cf6"/><rect x="7" y="4" width="8" height="5" fill="#fff"/></svg>存檔</button><button data-m="離開"><svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:3px"><path d="M10 4H5v16h5" stroke="#5a4330" stroke-width="2.4" fill="none"/><path d="M14 8l4 4-4 4M18 12H9" stroke="#e5484d" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>離開</button></div>
+
+<div id="players"></div>
+
+<div id="tour" hidden><div class="hole"></div><div class="bub"></div></div><div id="logp" hidden><div class="lgh"><b>📜 事件紀錄</b><button id="logX">✕</button></div><div class="lgl"></div></div><div id="npcbar"></div><button id="goal" title="點擊查看破關條件與進度"></button><div id="me"><img id="meImg" alt=""></div><div id="meName">你</div>
+<div id="hand"></div>
+<div id="modal" hidden></div>
+<button id="go" aria-label="擲骰子"><svg viewBox="0 0 100 100">
+  <g class="spark"><path d="M14 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/><path d="M86 52l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#fff"/></g>
+  <g class="d2"><g transform="rotate(18 74 30)"><rect x="62" y="18" width="24" height="24" rx="6" fill="#ff5470" stroke="#fff" stroke-width="2.5"/><circle cx="68.5" cy="24.5" r="2.6" fill="#fff"/><circle cx="74" cy="30" r="2.6" fill="#fff"/><circle cx="79.5" cy="35.5" r="2.6" fill="#fff"/></g></g>
+  <g class="d1">
+    <ellipse cx="46" cy="84" rx="24" ry="4.5" fill="#0003"/>
+    <path d="M46 20l30 14-30 14-30-14z" fill="#fffdf6" stroke="#b8601a" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M16 34l30 14v32L16 66z" fill="#ffe9c4" stroke="#b8601a" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M76 34L46 48v32l30-14z" fill="#ffd79a" stroke="#b8601a" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="46" cy="34" rx="7" ry="3.4" fill="#e5484d"/>
+    <ellipse cx="25" cy="50" rx="3" ry="4" fill="#3a2414"/><ellipse cx="37" cy="56" rx="3" ry="4" fill="#3a2414"/>
+    <circle cx="26" cy="48.6" r="1" fill="#fff"/><circle cx="38" cy="54.6" r="1" fill="#fff"/>
+    <path d="M26 60q5 6 11 4" stroke="#3a2414" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="22" cy="58" rx="3" ry="1.8" fill="#ff8fa3" opacity=".8"/><ellipse cx="40" cy="66" rx="3" ry="1.8" fill="#ff8fa3" opacity=".8"/>
+    <circle cx="54" cy="54" r="3" fill="#3a2414"/><circle cx="61" cy="59" r="3" fill="#3a2414"/><circle cx="68" cy="64" r="3" fill="#3a2414"/>
+  </g>
+  <g class="lbl"><rect x="22" y="76" width="56" height="18" rx="9" fill="#e5484d" stroke="#fff" stroke-width="2.5"/><text x="50" y="89.5" text-anchor="middle" font-size="12.5" font-weight="900" fill="#fff" font-family="Noto Sans TC,PingFang TC,Microsoft JhengHei,sans-serif">擲骰子！</text></g>
+</svg></button>
+<div id="bar"><button id="auto"><i></i>自動</button><button id="nowPlaying" title="換下一首">♪ 音樂</button><button id="ffBtn" title="電腦回合快轉（跳過台詞與動作）">⏩ 快轉</button><button id="logBtn" title="事件紀錄">📜 紀錄</button><button id="autoSv">💾 5:00</button><span class="sp"></span><span>現金 $<b id="cash">5,200</b></span><span>定存 $<b id="dep">0</b></span><span>股票 $<b id="stock">3,180</b></span></div>
+<div id="toast"></div><div id="vig"></div>
+<div id="tag">原型 v0.7 · 虛構公司</div>
+<div id="title"><div class="tbox"><div class="logo">金融<b>大富翁</b></div><div class="tsub">3D 原型 · Wei Studio</div>
+<button id="tNew" class="tb pri">新遊戲</button><button id="tCont" class="tb">繼續遊戲</button><div id="tContInfo" class="tinfo"></div><button id="tLoad" class="tb">讀取存檔</button><button id="tCamp" class="tb">🏆 關卡挑戰</button><button id="tGuide" class="tb">🔰 新手指引</button><button id="tSet" class="tb">設定</button>
+<p class="tnote">遊戲內皆為虛構公司與虛擬貨幣，僅供學習與娛樂，非投資建議。</p></div></div>
+<div id="err">這個瀏覽器無法啟用 3D（WebGL），請換一台裝置或瀏覽器再試。</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

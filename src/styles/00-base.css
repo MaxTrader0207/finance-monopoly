@@ -1,0 +1,5 @@
+:root{--gold:#ffc52e;--org:#ff8a1f;--ink:#3a2412;--card:#fff8ea}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font:14px/1.35 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
