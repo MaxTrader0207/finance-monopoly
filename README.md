@@ -94,6 +94,13 @@ python3 tests/simrun.py 80 sim.jsonl 8820   # 平衡模擬 80 局
 python3 tests/analyze.py sim.jsonl          # 模擬結果分析：角色勝率、破產率、座位勝率
 ```
 
+**重構一致性測試**（只用在「不改規則」的重構）：同一個亂數種子下，舊版單檔和新版各跑一局模擬，結果必須完全相同。
+
+```bash
+npm run build:nomin                                   # 不壓縮建置到 /tmp/fm-nomin
+python3 tests/parity_test.py /tmp/fm-nomin/index.html # 預設和 legacy/ 的 v0.7 比對
+```
+
 推上 GitHub 後，`.github/workflows/ci.yml` 會自動跑資料檢查、型別檢查、建置、冒煙測試與部分勝利動畫測試，建置好的 `index.html` 可在 Actions 頁面下載。
 
 ## 開發中的網址參數

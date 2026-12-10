@@ -9,7 +9,8 @@
     "build": "npm run check:data && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "check:data": "node scripts/validate-data.mjs"
+    "check:data": "node scripts/validate-data.mjs",
+    "build:nomin": "vite build --minify false --outDir /tmp/fm-nomin"
   },
   "dependencies": {
     "three": "0.160.0"
