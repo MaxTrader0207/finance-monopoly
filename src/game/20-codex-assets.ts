@@ -1,7 +1,7 @@
 // @ts-nocheck — 遊戲主程式片段：建置時依檔名順序串接成同一個模組（見 vite.config.ts），變數彼此共用。
 /* ===== 卡片圖鑑：分頁＋依功能分組 ===== */
 const CODEX = [
-  { k: 'fin', name: '💰 金融卡', note: '用在自己身上。從金融卡格、知識挑戰答對、扭蛋機、熱氣球取得。', groups: [
+  { k: 'fin', name: '💰 金融卡', note: '用在自己身上。從金融卡格、知識挑戰答對、扭蛋機、熱氣球取得。卡片分普通、稀有（藍框）、傳說（金框）三級，越稀有越難抽到。', groups: [
     ['🎲 移動', '控制擲骰，決定要走到哪裡', ['dice', 'double']],
     ['📈 投資交易', '買股、放空、拉抬股價', ['margin', 'ipo', 'etf', 'buyback', 'short', 'nofee']],
     ['🛡 避險與衍生品', '押大盤漲跌、保護持股', ['call', 'put', 'guard', 'crypto']],
@@ -27,7 +27,7 @@ const PLACES = [
   ['news', '新聞', `立刻發生一則突發新聞（共 ${NEWS.length} 則），依產業影響股價。每天收盤也會有一則。`],
   ['fsc', '銀管會', '下一回合不能交易、不能用卡。'],
   ['tax', '稅務局', '繳現金的 8%（至少 $200），退稅單可以抵掉。'] ];
-const codexCard = k => `<div class="cx"><div class="cxc${CARD[k].atk ? ' atk' : ''}${CARD[k].passive ? ' pas' : ''}" style="${cardBg(k)}">${cardSvg(k)}<span>${CARD[k].name}</span></div><div class="cxd"><b style="color:${CARD[k].col}">${CARD[k].name}</b>${CARD[k].passive ? '<em>被動</em>' : ''}${PL[0].cards.includes(k) ? '<em class="own">手上有</em>' : ''}<br>${CARD[k].desc}</div></div>`;
+const codexCard = k => `<div class="cx"><div class="cxc${CARD[k].atk ? ' atk' : ''}${CARD[k].passive ? ' pas' : ''}${rcls(k)}" style="${cardBg(k)}">${cardSvg(k)}<span>${CARD[k].name}</span></div><div class="cxd"><b style="color:${CARD[k].col}">${CARD[k].name}</b><em style="background:${RARITY[CARD[k].rarity || 'C'].col};color:#fff">${RARITY[CARD[k].rarity || 'C'].name} ${(cardOdds(k) * 100).toFixed(1)}%</em>${CARD[k].passive ? '<em>被動</em>' : ''}${PL[0].cards.includes(k) ? '<em class="own">手上有</em>' : ''}<br>${CARD[k].desc}</div></div>`;
 function codexBody(tab, g) {
   const T = CODEX.find(t => t.k === tab);
   const tabs = `<div class="cxtabs">${CODEX.map(t => `<button data-tab="${t.k}" class="${t.k === tab ? 'on' : ''}">${t.name}${t.groups ? `<small>${t.groups.reduce((n, x) => n + x[2].length, 0)}</small>` : ''}</button>`).join('')}</div>`;
@@ -61,7 +61,7 @@ function playerBody(i) {
     ...p.bonds.map(b => `公債 $500，第 ${b.due} 日到期領 $600`),
     p.crypto && `加密幣 $${p.crypto}（收盤開獎）`, p.guard && '護盤卡生效中', p.margin && '融資加碼待用', p.double && '雙倍骰子待用', p.fixed && `遙控骰子：下次擲 ${p.fixed} 點`,
     p.nofee && '今日免手續費', p.taxfree && '退稅單待用', p.quizx2 && '學霸光環待用', ...prodLines(p)].filter(Boolean);
-  const cards = p.cards.length ? `<div class="pxcards">${p.cards.map(k => `<div class="pxc" title="${CARD[k].desc}"><div class="cxc${CARD[k].atk ? ' atk' : ''}${CARD[k].passive ? ' pas' : ''}" style="${cardBg(k)}">${cardSvg(k)}<span>${CARD[k].name}</span></div><small>${CARD[k].atk ? '特殊卡' : CARD[k].passive ? '被動卡' : '金融卡'}</small></div>`).join('')}</div>` : '<p class="cxnote">手上沒有卡片。</p>';
+  const cards = p.cards.length ? `<div class="pxcards">${p.cards.map(k => `<div class="pxc" title="${CARD[k].desc}"><div class="cxc${CARD[k].atk ? ' atk' : ''}${CARD[k].passive ? ' pas' : ''}${rcls(k)}" style="${cardBg(k)}">${cardSvg(k)}<span>${CARD[k].name}</span></div><small>${CARD[k].atk ? '特殊卡' : CARD[k].passive ? '被動卡' : '金融卡'}</small></div>`).join('')}</div>` : '<p class="cxnote">手上沒有卡片。</p>';
   return tabs + `<div class="pxhd" style="--pc:${p.col}"><img src="${p.img}" alt=""><div><b>${p.name}</b><span class="rk">第 ${rank} 名</span><br>${st.length ? st.map(x => `<span class="pxst">${x}</span>`).join('') : '<span class="pxst ok">狀態正常</span>'}</div></div>`
     + `<div class="pxgrid">${box('總淨值', '$' + fmt(nw), 'big')}${box('現金', '$' + fmt(p.cash))}${box('股票市值', '$' + fmt(sv))}${box('定存', '$' + fmt(p.dep || 0))}${box('建築價值', '$' + fmt(buildVal(i)))}${box('融資借款', p.loan ? `-$${fmt(p.loan)}<small style="display:inline;font-size:11px">（維持率 ${Math.round(mRatio(i) * 100)}%）</small>` : '$0', p.loan ? 'neg' : '')}${box('持股公司', ids.length + ' 家')}${box('董事長', COMP.filter((_, id) => chairOf[id] === i).length + ' 席')}</div>`
     + `<h4>📊 持股明細</h4>` + (rows ? `<table class="mkt pxt"><tr><th>公司</th><th>股數</th><th>現價</th><th>市值</th><th>損益</th></tr>${rows}</table>` : '<p class="cxnote">目前沒有持股。</p>')

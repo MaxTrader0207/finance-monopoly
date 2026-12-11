@@ -13,7 +13,7 @@ import { fmt, toast, tween, wait } from '../core/util';
 import { G } from '../core/game';
 import * as THREE from 'three';
 import type { AskButton, CardKey, CompanyId, PlayerIndex } from '../core/types';
-import { CARD, HAND_MAX } from './catalog';
+import { CARD, HAND_MAX, hasShield } from './catalog';
 import { cardOk, mostHeld, others } from './rules';
 
 /** 玩家 i 使用手牌第 n 張；特殊卡需要目標 tgt（真人玩家沒給目標時會跳出選單） */
@@ -48,11 +48,14 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
     await wait(700);
     const q = PL[T],
       th = () => chars[T].position.clone().add(new THREE.Vector3(0, 2.0, 0)),
-      S2 = q.cards.indexOf('shield');
+      S2 = hasShield(q.cards);
     if (S2 >= 0) {
-      q.cards.splice(S2, 1);
+      // 防火牆可以擋 2 次：第一次擋下後變成「剩 1 次」，第二次才用掉
+      const last = q.cards[S2] === 'shield1';
+      if (last) q.cards.splice(S2, 1);
+      else q.cards[S2] = 'shield1';
       G.pop('防火牆擋下!', '#0f766e', th());
-      toast(`${q.name} 的防火牆擋下了「${c.name}」<small>防火牆卡已用掉</small>`, 1900);
+      toast(`${q.name} 的防火牆擋下了「${c.name}」<small>${last ? '防火牆卡已用掉' : '防火牆還能再擋 1 次'}</small>`, 1900);
       hud();
       await wait(900);
       return;
@@ -74,7 +77,7 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
     if (human)
       await ask(
         '內線消息',
-        `<p>下次收盤的新聞會是：</p><p class="qq">「${G.nextNews.t}」</p><p>${effectText(G.nextNews.e)}</p><p style="font-size:12.5px;color:#8a6b4a">現實中利用內線消息交易是違法的，遊戲裡才能這樣玩。</p>`,
+        `<p>下次收盤的新聞會是：</p><p class="qq">「${G.nextNews.t}」</p><p>${effectText(G.nextNews.e, G.nextNews.c)}</p><p style="font-size:12.5px;color:#8a6b4a">現實中利用內線消息交易是違法的，遊戲裡才能這樣玩。</p>`,
         [{ label: '知道了', value: 1, cls: 'pri' }],
         { hd: 'c' },
       );

@@ -140,7 +140,7 @@ export async function closeDay(): Promise<void> {
   hud(0);
   await ask(
     `第 ${G.day - 1} 日收盤`,
-    `<p class="qq">「${n.t}」</p><p>${effectText(n.e)}</p><p>大盤指數 <b>${idx0.toLocaleString()}</b> → <b class="${up ? 'up' : 'dn'}">${idx1.toLocaleString()}（${up ? '+' : ''}${((idx1 / idx0 - 1) * 100).toFixed(2)}%）</b></p>${notes.length ? '<div class="exp">' + notes.join('<br>') + '</div>' : ''}`,
+    `<p class="qq">「${n.t}」</p><p>${effectText(n.e, n.c)}</p><p>大盤指數 <b>${idx0.toLocaleString()}</b> → <b class="${up ? 'up' : 'dn'}">${idx1.toLocaleString()}（${up ? '+' : ''}${((idx1 / idx0 - 1) * 100).toFixed(2)}%）</b></p>${notes.length ? '<div class="exp">' + notes.join('<br>') + '</div>' : ''}`,
     [{ label: '開始下一個交易日', value: 1, cls: 'pri' }],
     { timeout: G.auto ? 2500 : 0 },
   );
@@ -318,6 +318,7 @@ export async function turn(): Promise<void> {
     });
     if (nt === JOIN && from === JOIN - 1 && p.tour) {
       p.tour = false;
+      p.tours = (p.tours || 0) + 1;
       const { held, pay } = tourPay(i);
       p.cash += pay;
       coins(ch.position.clone().add(new THREE.Vector3(0, 0.8, 0)), true);

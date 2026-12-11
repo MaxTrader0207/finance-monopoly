@@ -15,7 +15,7 @@ import { SIM, fmt, toast, wait } from '../core/util';
 import { G } from '../core/game';
 import * as THREE from 'three';
 import type { CardKey, PlayerIndex } from '../core/types';
-import { CARD } from '../cards/catalog';
+import { CARD, hasShield } from '../cards/catalog';
 import { cardOk, mostHeld, others } from '../cards/rules';
 
 /** 電腦擲骰前的行動：金融樂園設施、出金融卡與特殊卡、加碼買股、融資、商品交易、擴建、還款 */
@@ -111,7 +111,7 @@ export function atkScore(i: PlayerIndex, k: CardKey, t: PlayerIndex): number {
     lead = PL.map((_, j) => worth(j)).sort((a, b) => b - a)[0];
   let s = 10 + (worth(t) / Math.max(1, lead)) * 20;
   if (t === 0 && !(SIM && window.__noBias)) s += aip().bias; // 偏好打領先者；積極難度特別愛找真人玩家麻煩
-  if (q.cards.includes('shield')) s -= 25;
+  if (hasShield(q.cards) >= 0) s -= 25;
   if (k === 'audit') s += q.cash / 200;
   if (k === 'scam' || k === 'collect') s += Math.min(q.cash, 400) / 40;
   if (k === 'police' || k === 'virus') s += 18 + (q.cards.includes('lawyer') ? -20 : 0);

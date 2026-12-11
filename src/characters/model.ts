@@ -13,6 +13,7 @@ import { indexHist } from '../scene/landmarks';
 import { renderHand } from '../cards/hand-ui';
 import type { CharModel } from '../core/game';
 import type { Player, PlayerIndex } from '../core/types';
+import { hasShield } from '../cards/catalog';
 
 /** 皮膚色 */
 export const SKIN = '#ffd9b8';
@@ -632,7 +633,7 @@ export const pStatus = (p: Player): string =>
     p.nobuy && '⛔',
     p.quizfail && '😪',
     p.tollx2 && '✖2',
-    p.cards.includes('shield') && '🛡',
+    hasShield(p.cards) >= 0 && '🛡',
   ]
     .filter(Boolean)
     .map(e => ' ' + e)

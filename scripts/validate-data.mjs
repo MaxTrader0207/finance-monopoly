@@ -26,6 +26,8 @@ fate.forEach((f, i) => { const at = `命運 #${i + 1}「${f.text}」`; ok(f.text
   ok([f.cash, f.pct, f.shares, f.card].filter(x => x != null).length <= 1, `${at} 只能有一種效果（cash／pct／shares／card）`);
   if (f.ind) ok(IK.includes(f.ind), `${at} 產業代號錯誤：${f.ind}`); if (f.cash) ok(Math.abs(f.cash) <= 2000, `${at} 金額太大`); });
 ok(fate.some(f => (f.cash || 0) >= 0 && (f.pct || 0) >= 0), '命運至少要有一個不扣錢的事件（小莉用）');
+const cnames = new Set(comp.map(c => c.name));
+news.forEach((n, i) => Object.entries(n.co || {}).forEach(([name, v]) => { ok(cnames.has(name), `新聞 #${i + 1}「${n.title}」的公司「${name}」不存在`); ok(Math.abs(v) <= 0.1, `新聞 #${i + 1} 公司漲跌幅超過 10%`); }));
 const fqs = new Set();
 finq.forEach((q, i) => { const at = `財經快問 #${i + 1}「${String(q.q).slice(0, 18)}…」`;
   ok(q.topic && q.explain && q.good && q.bad, `${at} 缺主題、解說或情境文字`); ok(Array.isArray(q.options) && q.options.length === 4 && new Set(q.options).size === 4, `${at} 需要 4 個不重複的選項`);
@@ -34,8 +36,8 @@ const AB = ['salary', 'divi', 'trade', 'lucky', 'alien', 'rich', 'landlord', 'ro
 chars.forEach((c, i) => { ok(AB.includes(c.ab), `角色「${c.name}」能力代號錯誤：${c.ab}（能力規則寫在程式中，新增能力要改程式）`);
   ok(c.lines?.length && c.chat?.length && c.taunt?.length, `角色「${c.name}」台詞不能是空的`); ok(Number.isInteger(c.roll) && c.roll >= 0 && c.roll < 8, `角色「${c.name}」擲骰動作編號需為 0~7`); });
 for (const [k, n] of Object.entries(npcs)) ok(n.name && n.desc && n.lines?.length && typeof n.good === 'boolean', `NPC ${k} 欄位不完整`);
-const GOALS = ['networth', 'quiz', 'chairs', 'skyscraper', 'stockvalue', 'diversify', 'futures', 'comeback', 'invasion', 'final'];
-camp.forEach((l, i) => { const at = `關卡 ${i + 1}「${l.name}」`; ok(GOALS.includes(l.goal), `${at} 目標代號錯誤：${l.goal}`);
+const GOALS = ['networth', 'quiz', 'chairs', 'skyscraper', 'stockvalue', 'diversify', 'futures', 'comeback', 'invasion', 'final', 'fq', 'tour', 'monopoly', 'cash', 'tollin'];
+camp.forEach((l, i) => { const at = `關卡 ${i + 1}「${l.name}」`; ok(GOALS.includes(l.goal), `${at} 目標代號錯誤：${l.goal}`); if (l.ind) ok(IK.includes(l.ind), `${at} 產業代號錯誤：${l.ind}`);
   ok(l.cid === null || (l.cid >= 0 && l.cid < chars.length), `${at} 角色編號錯誤`); ok(l.days >= 3 && l.days <= 40, `${at} 天數需在 3~40`);
   ok(['easy', 'normal', 'hard'].includes(l.ai), `${at} 電腦難度錯誤`); ok(l.target > 0, `${at} 目標數值需大於 0`); });
 const stat = `公司 ${comp.length}、新聞 ${news.length}、卡牌 ${Object.keys(cards).length}、題目 ${quiz.length}、財經快問 ${finq.length}、命運 ${fate.length}、角色 ${chars.length}、NPC ${Object.keys(npcs).length}、關卡 ${camp.length}`;

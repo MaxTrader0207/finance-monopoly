@@ -49,7 +49,7 @@ def main():
             C[f'答對後現金變化 ${dv:+.0f}（0 或 +100～+300）'] = dv == 0 or 100 <= dv <= 300
             # 題目袋：抽過的題目不在袋子裡、存檔有存
             snap = pg.evaluate("window.__demo.snap()")
-            C['存檔版本 5，含財經快問題目袋'] = snap.get('v') == 5 and isinstance(snap.get('fqb'), list) and q not in snap['fqb'] and len(snap['fqb']) == 39
+            C['存檔版本 5，含財經快問題目袋'] = snap.get('v') == 5 and isinstance(snap.get('fqb'), list) and q not in snap['fqb'] and len(snap['fqb']) == pg.evaluate("window.__t.FINQ.length") - 1
             C['沒有頁面錯誤'] = not errs
             b.close()
     finally:

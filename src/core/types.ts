@@ -43,6 +43,12 @@ export interface Player {
   orders: number;
   streak: number;
   qok: number;
+  /** 財經快問答對題數 */
+  fqok: number;
+  /** 完成環城巡禮次數 */
+  tours: number;
+  /** 累計收到的服務費（含股東分紅） */
+  tollIn: number;
   guard: boolean;
   margin: boolean;
   double: boolean;
@@ -93,6 +99,8 @@ export interface NpcOnBoard {
 export interface News {
   t: string;
   e: Partial<Record<IndustryKey | 'all', number>>;
+  /** 單一公司的漲跌（公司編號 → 幅度） */
+  c?: Record<number, number>;
 }
 /** 電腦難度設定 */
 export interface AiProfile {

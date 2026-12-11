@@ -25,6 +25,8 @@ export interface Company {
 export interface News {
   title: string;
   effect: Partial<Record<IndustryKey | 'all', number>>;
+  /** 只影響單一公司的漲跌（鍵是公司名稱），會再加上產業／大盤的影響 */
+  co?: Record<string, number>;
 }
 /** 卡牌：atk＝對手用的特殊卡；passive＝放在手上就有效的被動卡；svg 用 currentColor 上色 */
 export interface Card {
@@ -34,6 +36,12 @@ export interface Card {
   svg: string;
   atk?: boolean;
   passive?: boolean;
+  /** 稀有度：C 普通、R 稀有、L 傳說（決定抽到的機率） */
+  rarity?: 'C' | 'R' | 'L';
+  /** 自訂抽卡權重（覆蓋稀有度的預設權重） */
+  weight?: number;
+  /** 不會被抽到（例如用過一次的防火牆） */
+  nodraw?: boolean;
 }
 /** 知識題：options 第一個是正確答案（出題時會打亂順序）；level 1~3 對應初級／中級／高級 */
 export interface QuizItem {
@@ -93,7 +101,8 @@ export interface Npc {
   lines: string[];
 }
 export type GoalKey =
-  'networth' | 'quiz' | 'chairs' | 'skyscraper' | 'stockvalue' | 'diversify' | 'futures' | 'comeback' | 'invasion' | 'final';
+  | 'networth' | 'quiz' | 'chairs' | 'skyscraper' | 'stockvalue' | 'diversify' | 'futures' | 'comeback' | 'invasion' | 'final'
+  | 'fq' | 'tour' | 'monopoly' | 'cash' | 'tollin';
 /** 關卡：goal 為判定方式代號（判定函式在 src/game/26-campaign.ts 的 CAMP_GOALS）；cid 為指定角色（null＝自選） */
 export interface CampaignLevel {
   goal: GoalKey;
@@ -108,4 +117,8 @@ export interface CampaignLevel {
   money?: boolean;
   end?: boolean;
   tip: string;
+  /** final：淨值門檻（預設 12000）；comeback：開局扣掉的現金（預設 3000） */
+  need?: number;
+  /** monopoly：限定產業（不填＝任一產業） */
+  ind?: IndustryKey;
 }

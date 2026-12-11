@@ -6,7 +6,7 @@ import { PL } from '../core/state';
 import { chairOf, stockVal, updateChair } from '../market/economy';
 import { G } from '../core/game';
 import type { CardKey, CompanyId, PlayerIndex } from '../core/types';
-import { ATK_KEYS, CARD, FIN_KEYS, HAND_MAX } from './catalog';
+import { ATK_KEYS, CARD, FIN_KEYS, HAND_MAX, pickWeighted } from './catalog';
 
 // 公平開局：每人起始淨值相同（$9,000）＝ 一家當董事長的公司 20 股＋另一家 8 股＋現金，手牌 2 張金融卡＋1 張特殊卡
 export const START_WORTH = 9000;
@@ -38,15 +38,14 @@ export function dealStart(): void {
     });
     p.cash = Math.round(START_WORTH - stockVal(i)) + (SEAT_BONUS[i] || 0) + (abOf(i) === 'rich' ? RICH_BONUS : 0);
     const fin = FIN_KEYS.filter(k => !CARD[k].passive);
-    p.cards = [0, 1].map(() => fin[Math.floor(Math.random() * fin.length)]).concat(ATK_KEYS[Math.floor(Math.random() * ATK_KEYS.length)]);
+    p.cards = [0, 1].map(() => pickWeighted(fin)).concat(pickWeighted(ATK_KEYS));
   });
   COMP.forEach((_, id) => updateChair(id, true));
 }
 
 /** 抽一張卡（手牌滿了就不加入，但仍回傳抽到的卡） */
 export function drawCard(i: PlayerIndex, kind: 'fin' | 'atk' = 'fin'): CardKey {
-  const pool = kind === 'atk' ? ATK_KEYS : FIN_KEYS,
-    k = pool[Math.floor(Math.random() * pool.length)];
+  const k = pickWeighted(kind === 'atk' ? ATK_KEYS : FIN_KEYS);
   if (PL[i].cards.length < HAND_MAX) PL[i].cards.push(k);
   return k;
 }

@@ -1,6 +1,6 @@
 // @ts-nocheck — 遊戲主程式片段：建置時依檔名順序串接成同一個模組（見 vite.config.ts），變數彼此共用。
 /* ===== 獨立模組 4-4：單人關卡模式 =====
-   10 個關卡，各有固定角色、天數、難度、目標與教學重點；進度存在 fm_camp */
+   20 個關卡（資料在 data/campaign.json），各有固定角色、天數、難度、目標與教學重點；進度存在 fm_camp */
 const chairsOf = i => COMP.filter((_, id) => chairOf[id] === i).length;
 // 每種關卡目標的判定方式（關卡文字與數值在 data/campaign.json，用 goal 代號對應）
 const CAMP_GOALS = {
@@ -11,11 +11,18 @@ const CAMP_GOALS = {
   stockvalue: { val: () => stockVal(0) },
   diversify: { val: () => Math.min(PL[0].bondU || 0, 6) / 6 + Math.min(Object.keys(PL[0].hold).length, 4) / 4 >= 2 ? 1 : 0, prog: () => `公債 ${PL[0].bondU || 0}/6・持股 ${Object.keys(PL[0].hold).length}/4 家` },
   futures: { val: () => PL[0].futPnl || 0 },
-  comeback: { val: () => PL.map((_, k) => k).filter(k => !PL[k].out).sort((a, b) => worth(b) - worth(a))[0] === 0 ? 1 : 0, setup: () => { PL[0].cash = Math.max(500, PL[0].cash - 3000); }, prog: () => `目前第 ${PL.map((_, k) => k).filter(k => !PL[k].out).sort((a, b) => worth(b) - worth(a)).indexOf(0) + 1} 名` },
+  comeback: { val: () => PL.map((_, k) => k).filter(k => !PL[k].out).sort((a, b) => worth(b) - worth(a))[0] === 0 ? 1 : 0, setup: L => { PL[0].cash = Math.max(500, PL[0].cash - (L.need || 3000)); }, prog: () => `目前第 ${PL.map((_, k) => k).filter(k => !PL[k].out).sort((a, b) => worth(b) - worth(a)).indexOf(0) + 1} 名` },
   invasion: { val: () => PL.filter((p, k) => k && p.out).length },
-  final: { val: () => (PL.map((_, k) => k).filter(k => !PL[k].out).sort((a, b) => worth(b) - worth(a))[0] === 0 && worth(0) >= 12000) ? 1 : 0, prog: () => `淨值 $${fmt(worth(0))}` }
+  fq: { val: () => PL[0].fqok || 0 },
+  tour: { val: () => PL[0].tours || 0 },
+  cash: { val: () => PL[0].cash },
+  tollin: { val: () => PL[0].tollIn || 0 },
+  monopoly: { val: L => Math.max(...Object.keys(IND).filter(k => !L.ind || k === L.ind).map(k => COMP.filter((c, id) => c[1] === k && chairOf[id] === 0).length)),
+    prog: L => `${L.ind ? IND[L.ind][1] : '同一產業'}董事長 ${CAMP_GOALS.monopoly.val(L)} / ${L.target} 家` },
+  final: { val: L => (PL.map((_, k) => k).filter(k => !PL[k].out).sort((a, b) => worth(b) - worth(a))[0] === 0 && worth(0) >= (L.need || 12000)) ? 1 : 0, prog: () => `淨值 $${fmt(worth(0))}` }
 };
-const CAMP_LV = CAMPAIGN.map(L => ({ ...L, ...CAMP_GOALS[L.goal] }));
+// 判定函式都接收關卡本身（L），可以讀 need／ind 等參數
+const CAMP_LV = CAMPAIGN.map(L => { const G0 = CAMP_GOALS[L.goal], o = { ...L }; o.val = () => G0.val(o); if (G0.prog) o.prog = () => G0.prog(o); if (G0.setup) o.setup = () => G0.setup(o); return o; });
 const CAMP = { lv: null, idx: -1 };
 const campSave = () => LS.get('fm_camp') || {};
 const campStars = k => campSave()[k] || 0;
@@ -24,7 +31,7 @@ function campProgText(L) { if (L.prog) return L.prog(); const v = L.val(); retur
 const campDone = () => CAMP.lv && CAMP.lv.val() >= CAMP.lv.target;
 // 關卡選單
 function campMenu() {
-  const body = () => `<p class="cxnote">依序挑戰 10 個關卡，每關有固定角色和目標。過關才會解鎖下一關；越快過關星星越多。</p><div class="cpgrid">${CAMP_LV.map((L, k) => { const st = campStars(k), op = campOpen(k);
+  const body = () => `<p class="cxnote">依序挑戰 ${CAMP_LV.length} 個關卡，每關有固定角色和目標。過關才會解鎖下一關；越快過關星星越多。</p><div class="cpgrid">${CAMP_LV.map((L, k) => { const st = campStars(k), op = campOpen(k);
     return `<button class="cp${op ? '' : ' lock'}" data-cp="${k}" ${op ? '' : 'disabled'}><i>${k + 1}</i><b>${L.name}</b><small>${op ? L.goalText : '🔒 先通過上一關'}</small><span>${'★'.repeat(st)}<u>${'★'.repeat(3 - st)}</u></span>${L.cid != null && ROSTER[L.cid].img ? `<img src="${ROSTER[L.cid].img}" alt="">` : '<em>自選</em>'}</button>`; }).join('')}</div>`;
   const pr = ask('🏆 關卡挑戰', body(), [{ label: '返回', value: 0 }], { hd: 'c' });
   const bd = $('modal').querySelector('.mbd'); bd.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { LS.set('fm_campnext', +b.dataset.cp); location.reload(); });

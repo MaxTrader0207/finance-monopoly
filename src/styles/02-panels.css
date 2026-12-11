@@ -7,3 +7,10 @@
 .pc .v{font-size:12px;font-weight:700;color:#6b4f33;font-variant-numeric:tabular-nums}
 .pc .v i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:3px;font-style:normal;font-size:9px;color:#fff;text-align:center;line-height:14px;font-weight:900}
 .ic{background:#f5a623}.is{background:#e0457b}
+
+/* 卡片稀有度：稀有＝藍框、傳說＝金框＋閃光 */
+.rR{box-shadow:0 0 0 2.5px #3b82f6,0 3px 10px #3b82f655!important}
+.rL{box-shadow:0 0 0 3px #f5b400,0 0 14px #f5b400cc!important;position:relative;overflow:hidden}
+.rL::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,#fff8 50%,transparent 60%);animation:rlShine 2.6s linear infinite;pointer-events:none}
+@keyframes rlShine{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+.ctag.rar{font-weight:700}

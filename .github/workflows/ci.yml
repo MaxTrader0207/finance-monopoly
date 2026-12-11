@@ -34,6 +34,10 @@ jobs:
         run: python tests/quiz_npc_ui_test.py
       - name: 建築淨值測試
         run: python tests/building_worth_test.py
+      - name: 玩法深度測試
+        run: python tests/depth_test.py
+      - name: 關卡模式測試
+        run: python tests/campaign_test.py
       - name: 規則細節測試
         run: python tests/rules_misc_test.py
       - name: 命運與新聞測試

@@ -11,7 +11,7 @@ import { SIM, fmt, toast, wait } from '../core/util';
 import { FREE_MIN, chairOf, floatOf, give } from '../market/economy';
 import { ask } from '../ui/dialog';
 import { drawCard } from '../cards/rules';
-import { CARD, HAND_MAX, cardBg, cardSvg, cardTag } from '../cards/catalog';
+import { CARD, HAND_MAX, cardBg, cardSvg, cardTag, rcls } from '../cards/catalog';
 import { payMed, sendTo } from '../cards/effects';
 import { applyNews, effectText, pickNews } from '../market/news';
 import { FATE_DATA } from '../data';
@@ -69,6 +69,7 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
       PL.forEach((q, k) => {
         const share = held ? (half * (q.hold[id] || 0)) / held : 0;
         q.cash += share + (k === ch ? half + lord : 0);
+        q.tollIn = (q.tollIn || 0) + share + (k === ch ? half + lord : 0);
         if (SIM) window.__ST!.seat.tollGot[k] += share + (k === ch ? half + lord : 0);
       });
       if (SIM) window.__ST!.seat.tollPaid[i] += fee + lord;
@@ -135,7 +136,7 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
     if (!bot)
       await ask(
         '抽到特殊卡',
-        `<div class="bigcard${CARD[k].atk ? ' atk' : ''}" style="${cardBg(k)}">${cardSvg(k)}${CARD[k].name}</div>${cardTag(k)}<p>${CARD[k].desc}</p>${PL[0].cards.length >= HAND_MAX ? '<p style="color:#e5484d">手牌已滿 6 張，這張沒拿到。</p>' : '<p>在你的回合、擲骰前點手牌就能對對手使用。</p>'}`,
+        `<div class="bigcard${CARD[k].atk ? ' atk' : ''}${rcls(k)}" style="${cardBg(k)}">${cardSvg(k)}${CARD[k].name}</div>${cardTag(k)}<p>${CARD[k].desc}</p>${PL[0].cards.length >= HAND_MAX ? '<p style="color:#e5484d">手牌已滿 6 張，這張沒拿到。</p>' : '<p>在你的回合、擲骰前點手牌就能對對手使用。</p>'}`,
         [{ label: '收下', value: 1, cls: 'pri' }],
         { hd: 'c' },
       );
@@ -168,7 +169,7 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
     if (!bot)
       await ask(
         '抽到金融卡',
-        `<div class="bigcard${CARD[k].atk ? ' atk' : ''}" style="${cardBg(k)}">${cardSvg(k)}${CARD[k].name}</div><p>${CARD[k].desc}</p>${cardTag(k)}${PL[0].cards.length >= HAND_MAX ? '<p style="color:#e5484d">手牌最多 6 張。</p>' : ''}`,
+        `<div class="bigcard${CARD[k].atk ? ' atk' : ''}${rcls(k)}" style="${cardBg(k)}">${cardSvg(k)}${CARD[k].name}</div><p>${CARD[k].desc}</p>${cardTag(k)}${PL[0].cards.length >= HAND_MAX ? '<p style="color:#e5484d">手牌最多 6 張。</p>' : ''}`,
         [{ label: '收下', value: 1, cls: 'pri' }],
         { hd: 'c' },
       );
@@ -177,7 +178,7 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
     const n = pickNews();
     applyNews(n);
     G.pop('新聞!', '#ff8a1f', head);
-    toast(`突發新聞<small>${n.t}<br>${effectText(n.e)}</small>`, 2200);
+    toast(`突發新聞<small>${n.t}<br>${effectText(n.e, n.c)}</small>`, 2200);
     await wait(800);
   } else if (t === 'fate') {
     // 命運事件在 data/fate.json；小莉只會遇到好事（不扣錢的事件）
