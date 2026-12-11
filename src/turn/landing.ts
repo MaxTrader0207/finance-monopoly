@@ -96,7 +96,7 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
       if (bot)
         q =
           // 阿凱擅長撿便宜：8 折認購時電腦版的阿凱更積極出手
-          p.cash > (abOf(i) === 'trade' ? 1500 : 1800) && Math.random() < (abOf(i) === 'trade' ? 0.85 : 0.75)
+          p.cash > (abOf(i) === 'trade' ? 1500 : 1800) && Math.random() < (abOf(i) === 'trade' ? 0.85 : 0.75) && !(SIM && i === 0 && window.__noBuy)
             ? Math.min(maxQ, ch == null || ch === i || (PL[ch].hold[id] || 0) - (p.hold[id] || 0) < 12 ? maxQ : 5)
             : 0;
       else {

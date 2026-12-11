@@ -10,7 +10,7 @@ import { say } from '../ui/dialog';
 import { PL, ROSTER } from '../core/state';
 import { aip } from './difficulty';
 import { next } from '../board/path';
-import { CHAIR_MIN, FREE_MIN, chairOf, feeOf, floatOf, give, loanRoom, stockVal, worth } from '../market/economy';
+import { CHAIR_MIN, FREE_MIN, chairOf, feeOf, floatOf, give, loanRoom, sellShares, stockVal, worth } from '../market/economy';
 import { SIM, fmt, toast, wait } from '../core/util';
 import { G } from '../core/game';
 import * as THREE from 'three';
@@ -37,13 +37,14 @@ export async function aiPre(i: PlayerIndex): Promise<void> {
     await wait(500);
   }
   await aiFinCards(i); // 金融卡：每回合最多 2 張，依局勢判斷
+  if (Math.random() < aip(i).peek) aiPeek(i); // 積極難度：搶先依明天的新聞布局
   // 特殊卡：手上有就積極出，每回合最多 2 張（保留 1 張留給「狹路相逢」時用）
-  for (let n = 0; n < aip().max; n++) {
+  for (let n = 0; n < aip(i).max; n++) {
     const atkN = p.cards.filter(k => CARD[k].atk).length;
-    if (!atkN || (n && atkN < 2) || Math.random() > aip().atk) break;
+    if (!atkN || (n && atkN < 2) || Math.random() > aip(i).atk) break;
     if (!(await aiAttack(i))) break;
   }
-  if (p.cash > 2500 && Math.random() < 0.55) {
+  if (p.cash > 2500 && Math.random() < 0.55 && !(SIM && i === 0 && window.__noBuy)) {
     const near = Object.keys(p.hold)
       .map(Number)
       .filter(id => chairOf[id] !== i && floatOf(id) >= 5 && p.hold[id] + 5 >= CHAIR_MIN - 5)
@@ -54,7 +55,7 @@ export async function aiPre(i: PlayerIndex): Promise<void> {
     if (floatOf(id) >= 5 && p.cash > cost + 1200) {
       p.cash -= cost;
       give(i, id, 5, COMP[id][2]);
-    } else if (floatOf(id) >= 5 && near.length && p.cash > cost - lo + 300 && loanRoom(i) >= lo && Math.random() < aip().lev) {
+    } else if (floatOf(id) >= 5 && near.length && p.cash > cost - lo + 300 && loanRoom(i) >= lo && Math.random() < aip(i).lev) {
       p.loan += lo;
       p.cash -= cost - lo;
       give(i, id, 5, COMP[id][2]);
@@ -63,7 +64,7 @@ export async function aiPre(i: PlayerIndex): Promise<void> {
   }
   G.aiProd(i);
   // 電腦也會在行情頁擴建自己當董事長的公司
-  if (Math.random() < aip().build) {
+  if (Math.random() < aip(i).build) {
     const mine = COMP.map((_, k) => k)
       .filter(k => chairOf[k] === i && BTYPE[k] < 3)
       .sort((a, b) => COMP[b][2] - COMP[a][2]);
@@ -110,7 +111,7 @@ export function atkScore(i: PlayerIndex, k: CardKey, t: PlayerIndex): number {
   const q = PL[t],
     lead = PL.map((_, j) => worth(j)).sort((a, b) => b - a)[0];
   let s = 10 + (worth(t) / Math.max(1, lead)) * 20;
-  if (t === 0 && !(SIM && window.__noBias)) s += aip().bias; // 偏好打領先者；積極難度特別愛找真人玩家麻煩
+  if (t === 0 && !(SIM && window.__noBias)) s += aip(i).bias; // 偏好打領先者；積極難度特別愛找真人玩家麻煩
   if (hasShield(q.cards) >= 0) s -= 25;
   if (k === 'audit') s += q.cash / 200;
   if (k === 'scam' || k === 'collect') s += Math.min(q.cash, 400) / 40;
@@ -226,13 +227,36 @@ export function newsBias(): number {
   return (e.all || 0) + inds.reduce((s, k) => s + (e[k] || 0), 0) / inds.length;
 }
 
-/** 電腦使用金融卡：每回合最多 aip().fin 張，依局勢判斷 */
+/** 積極難度的「老手直覺」：看明天新聞對各公司的影響，賣掉會跌的、買進會漲的 */
+export function aiPeek(i: PlayerIndex): void {
+  const p = PL[i],
+    n = G.nextNews,
+    eff = (id: number): number => (n.e.all || 0) + ((n.e as Record<string, number>)[COMP[id][1]] || 0) + (n.c?.[id] || 0);
+  Object.keys(p.hold)
+    .map(Number)
+    .filter(id => eff(id) <= -0.03 && chairOf[id] !== i)
+    .forEach(id => sellShares(i, id, p.hold[id]));
+  // 會漲的前兩家，各買 10 股（現金要留 $1,000）
+  COMP.map((_, id) => id)
+    .filter(id => eff(id) >= 0.03 && floatOf(id) >= 10)
+    .sort((a, b) => eff(b) - eff(a))
+    .slice(0, 2)
+    .forEach(id => {
+      const cost = COMP[id][2] * 10 * (1 + feeOf(p));
+      if (p.cash > cost + 1000) {
+        p.cash -= cost;
+        give(i, id, 10, COMP[id][2]);
+      }
+    });
+}
+
+/** 電腦使用金融卡：每回合最多 aip(i).fin 張，依局勢判斷 */
 export async function aiFinCards(i: PlayerIndex): Promise<void> {
   const p = PL[i];
   let used = 0,
     knows = false;
   if (p.nocard) return;
-  for (let guard = 0; guard < 6 && used < aip().fin; guard++) {
+  for (let guard = 0; guard < 6 && used < aip(i).fin; guard++) {
     const want = (k: CardKey): boolean => {
       if (cardOk(i, k)) return false;
       if (k === 'dice') return bestDice(i).sc >= 30;

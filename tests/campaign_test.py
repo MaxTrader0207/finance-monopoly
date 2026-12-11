@@ -19,6 +19,7 @@ def main():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
     LV = json.load(open(os.path.join(root, 'src/data/campaign.json')))
     C, errs = {}, []
+    NEWG = ('fq', 'anyq', 'tour', 'cash', 'tollin', 'monopoly', 'damage')
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
@@ -48,7 +49,7 @@ def main():
             # 新目標類型的判定（直接改計數器驗證）
             chk = {}
             for k, L in enumerate(LV):
-                if L['goal'] not in ('fq', 'tour', 'cash', 'tollin', 'monopoly'): continue
+                if L['goal'] not in NEWG: continue
                 pg.evaluate(f"localStorage.setItem('fm_campnext', '{k}')"); pg.reload(); pg.wait_for_function("!!window.__t", timeout=90000); pg.wait_for_timeout(2500)
                 for _ in range(6):
                     if pg.evaluate("!document.getElementById('modal').hidden"):
@@ -56,11 +57,11 @@ def main():
                     else: break
                 v = pg.evaluate("""(() => { const T = window.__t, L = T.CAMP.lv, p = T.PL[0];
                   const before = L.val();
-                  if (L.goal === 'fq') p.fqok = L.target; if (L.goal === 'tour') p.tours = L.target; if (L.goal === 'cash') p.cash = L.target; if (L.goal === 'tollin') p.tollIn = L.target;
+                  if (L.goal === 'fq') p.fqok = L.target; if (L.goal === 'anyq') { p.qok = L.target - 1; p.fqok = 1; } if (L.goal === 'damage') p.dmg = L.target; if (L.goal === 'tour') p.tours = L.target; if (L.goal === 'cash') p.cash = L.target; if (L.goal === 'tollin') p.tollIn = L.target;
                   if (L.goal === 'monopoly') { const ids = T.COMP.map((c, id) => id).filter(id => T.COMP[id][1] === (L.ind || 'semi')).slice(0, L.target); ids.forEach(id => T.chairOf[id] = 0); }
                   return { before, after: L.val(), target: L.target }; })()""")
                 chk[L['name']] = v['before'] < v['target'] <= v['after']
-            C['新目標（財經快問、巡禮、現金、收服務費、產業霸主）判定正確：' + '、'.join(k for k, v in chk.items() if v)] = all(chk.values()) and len(chk) == 6
+            C['新目標（答題合計、巡禮、現金、收服務費、產業霸主、特殊卡傷害）判定正確：' + '、'.join(k for k, v in chk.items() if v)] = all(chk.values()) and len(chk) == sum(1 for L in LV if L['goal'] in NEWG)
             C['沒有頁面錯誤'] = not errs
             b.close()
     finally:

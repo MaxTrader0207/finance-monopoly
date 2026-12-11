@@ -63,7 +63,7 @@ export async function finq(i: PlayerIndex, head: THREE.Vector3): Promise<void> {
       { col: true, timeout: 20000, timeoutValue: -1, hd: 'q' },
     );
     right = ans === 0;
-  } else right = Math.random() < (abOf(i) === 'robot' ? Math.min(0.9, aip().quiz + ROBO_FQ) : aip().quiz);
+  } else right = Math.random() < (abOf(i) === 'robot' ? Math.min(0.9, aip(i).quiz + ROBO_FQ) : aip(i).quiz);
   // 嗶嗶不受地球法律管轄，答錯財經快問也不會賠錢
   if (right) p.fqok = (p.fqok || 0) + 1;
   const raw = finqOutcome(right, abOf(i) === 'robot'),   // Robo 答對一定賺錢

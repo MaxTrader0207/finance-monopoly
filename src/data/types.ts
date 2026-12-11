@@ -102,7 +102,7 @@ export interface Npc {
 }
 export type GoalKey =
   | 'networth' | 'quiz' | 'chairs' | 'skyscraper' | 'stockvalue' | 'diversify' | 'futures' | 'comeback' | 'invasion' | 'final'
-  | 'fq' | 'tour' | 'monopoly' | 'cash' | 'tollin';
+  | 'fq' | 'tour' | 'monopoly' | 'cash' | 'tollin' | 'anyq' | 'damage';
 /** 關卡：goal 為判定方式代號（判定函式在 src/game/26-campaign.ts 的 CAMP_GOALS）；cid 為指定角色（null＝自選） */
 export interface CampaignLevel {
   goal: GoalKey;
@@ -121,4 +121,9 @@ export interface CampaignLevel {
   need?: number;
   /** monopoly：限定產業（不填＝任一產業） */
   ind?: IndustryKey;
+  /** comeback／final：要擠進前幾名（預設 1） */
+  rank?: number;
+  /** diversify：需要的公債單位與持股家數（預設 6／4） */
+  bonds?: number;
+  stocks?: number;
 }

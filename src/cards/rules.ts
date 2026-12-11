@@ -4,6 +4,7 @@ import { BTYPE, COMP } from '../market/companies';
 import { abOf } from '../characters/abilities';
 import { PL } from '../core/state';
 import { chairOf, stockVal, updateChair } from '../market/economy';
+import { CFG } from '../market/goal';
 import { G } from '../core/game';
 import type { CardKey, CompanyId, PlayerIndex } from '../core/types';
 import { ATK_KEYS, CARD, FIN_KEYS, HAND_MAX, pickWeighted } from './catalog';
@@ -13,6 +14,9 @@ export const START_WORTH = 9000;
 
 /** 後手補償：第 3、4 位玩家開局多拿的現金。模擬顯示先擲骰的玩家第一圈先搶到公司，第 3 天時 3、4 號位平均落後約 $350／$540 */
 export const SEAT_BONUS: readonly number[] = [0, 0, 300, 500];
+
+/** 積極難度：電腦對手開局多拿的現金（本錢比較雄厚） */
+export const HARD_BONUS = 1000;
 
 /** 金小姐（家族信託）開局多拿的現金 */
 export const RICH_BONUS = 800;
@@ -36,7 +40,7 @@ export function dealStart(): void {
       p.hold[id] = q;
       p.cost[id] = q * COMP[id][2];
     });
-    p.cash = Math.round(START_WORTH - stockVal(i)) + (SEAT_BONUS[i] || 0) + (abOf(i) === 'rich' ? RICH_BONUS : 0);
+    p.cash = Math.round(START_WORTH - stockVal(i)) + (SEAT_BONUS[i] || 0) + (abOf(i) === 'rich' ? RICH_BONUS : 0) + (i !== 0 && CFG.ai === 'hard' ? HARD_BONUS : 0);
     const fin = FIN_KEYS.filter(k => !CARD[k].passive);
     p.cards = [0, 1].map(() => pickWeighted(fin)).concat(pickWeighted(ATK_KEYS));
   });

@@ -27,7 +27,7 @@ if (SIM) {
     PL.forEach((p, i) => { ST.seat.chairsEnd[i] = COMP.filter((_, id) => chairOf[id] === i).length; });
     const res = { cast: PL.map(p => p.cid), worth: PL.map((p, i) => p.out ? 0 : Math.round(worth(i))), out: PL.map(p => !!p.out), winner: w ?? (kind === 'bust' ? null : PL.map((_, i) => i).filter(i => !PL[i].out).sort((a, b) => worth(b) - worth(a))[0]), kind: kind || (w != null ? 'goal' : 'time'), day, turns: simTurns, stats: ST };
     window.__simDone && window.__simDone(res); };
-  window.__simRun = (cast, cfg) => new Promise(res => { window.__simDone = res; window.__noBias = !!cfg.noBias; delete cfg.noBias;
+  window.__simRun = (cast, cfg) => new Promise(res => { window.__simDone = res; window.__noBias = !!cfg.noBias; window.__p0ai = cfg.p0ai; delete cfg.noBias; delete cfg.p0ai;
     Object.assign(CFG, cfg); MAXDAY = LENS[CFG.len].d; started = true; document.body.classList.remove('intitle'); $('title').hidden = true;
     setCast(cast); dealStart();
     auto = true; cur = 0; busy = false; turn(); });

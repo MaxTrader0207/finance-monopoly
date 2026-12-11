@@ -36,7 +36,7 @@ const AB = ['salary', 'divi', 'trade', 'lucky', 'alien', 'rich', 'landlord', 'ro
 chars.forEach((c, i) => { ok(AB.includes(c.ab), `角色「${c.name}」能力代號錯誤：${c.ab}（能力規則寫在程式中，新增能力要改程式）`);
   ok(c.lines?.length && c.chat?.length && c.taunt?.length, `角色「${c.name}」台詞不能是空的`); ok(Number.isInteger(c.roll) && c.roll >= 0 && c.roll < 8, `角色「${c.name}」擲骰動作編號需為 0~7`); });
 for (const [k, n] of Object.entries(npcs)) ok(n.name && n.desc && n.lines?.length && typeof n.good === 'boolean', `NPC ${k} 欄位不完整`);
-const GOALS = ['networth', 'quiz', 'chairs', 'skyscraper', 'stockvalue', 'diversify', 'futures', 'comeback', 'invasion', 'final', 'fq', 'tour', 'monopoly', 'cash', 'tollin'];
+const GOALS = ['networth', 'quiz', 'chairs', 'skyscraper', 'stockvalue', 'diversify', 'futures', 'comeback', 'invasion', 'final', 'fq', 'tour', 'monopoly', 'cash', 'tollin', 'anyq', 'damage'];
 camp.forEach((l, i) => { const at = `關卡 ${i + 1}「${l.name}」`; ok(GOALS.includes(l.goal), `${at} 目標代號錯誤：${l.goal}`); if (l.ind) ok(IK.includes(l.ind), `${at} 產業代號錯誤：${l.ind}`);
   ok(l.cid === null || (l.cid >= 0 && l.cid < chars.length), `${at} 角色編號錯誤`); ok(l.days >= 3 && l.days <= 40, `${at} 天數需在 3~40`);
   ok(['easy', 'normal', 'hard'].includes(l.ai), `${at} 電腦難度錯誤`); ok(l.target > 0, `${at} 目標數值需大於 0`); });

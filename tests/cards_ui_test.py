@@ -55,7 +55,9 @@ def main():
             C['查稅卡：選單有「選擇目標」'] = bool(m and '選擇目標' in m['btns'])
             click_btn(pg, '選擇目標'); m = modal(pg)
             C['查稅卡：列出 3 位對手'] = bool(m) and len([x for x in m['btns'] if '（$' in x]) == 3
-            target = m['btns'][0].split('（')[0] if m else ''
+            # 選第一位「這張卡對他有效」的對手（嗶嗶不受查稅影響），並先拿掉對手的防火牆，避免被擋下
+            target = next((x.split('（')[0] for x in (m['btns'] if m else []) if '（$' in x and pg.evaluate("n => window.__t.PL.find(p => p.name === n).cid !== 4", x.split('（')[0])), '')
+            pg.evaluate("window.__t.PL.forEach((p, i) => { if (i) p.cards = p.cards.filter(k => k !== 'shield' && k !== 'shield1'); })")
             t_idx = pg.evaluate("n => window.__t.PL.findIndex(p => p.name === n)", target)
             tc0 = pg.evaluate(f"window.__t.PL[{t_idx}].cash")
             click_btn(pg, target); pg.wait_for_timeout(2500)

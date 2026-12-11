@@ -111,7 +111,7 @@ export async function quiz(i: PlayerIndex, head: THREE.Vector3): Promise<void> {
       [{ label: '繼續', value: 1, cls: right ? 'ok' : 'pri' }],
       { hd: right ? 'q' : '' },
     );
-  } else right = Math.random() < (abOf(i) === 'robot' ? 0.85 : aip().quiz);
+  } else right = Math.random() < (abOf(i) === 'robot' ? 0.85 : aip(i).quiz);
   G.sfx(right ? 'ok' : 'ng');
   PL[i].quizx2 = false;
   if (right) {

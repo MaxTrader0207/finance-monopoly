@@ -49,6 +49,8 @@ export interface Player {
   tours: number;
   /** 累計收到的服務費（含股東分紅） */
   tollIn: number;
+  /** 用特殊卡讓對手累計少掉的淨值 */
+  dmg: number;
   guard: boolean;
   margin: boolean;
   double: boolean;
@@ -114,6 +116,8 @@ export interface AiProfile {
   bias: number;
   fin: number;
   quiz: number;
+  /** 每回合偷看明天新聞、先布局的機率（積極難度才有） */
+  peek: number;
 }
 export interface AskButton<T> {
   label: string;

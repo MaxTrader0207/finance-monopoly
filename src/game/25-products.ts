@@ -41,7 +41,7 @@ function prodLiquidate(i) { const p = PL[i]; if (p.fut) futClose(i); if (p.bondU
 { const _gs = gameSnap; gameSnap = () => Object.assign(_gs(), { prd: { bond: PRD.bond, coin: PRD.coin, bh: [...PRD.bh], cht: [...PRD.cht] } }); }
 { const _as = applySave; applySave = d => { _as(d); if (d.prd) Object.assign(PRD, d.prd); }; }
 // 電腦的商品操作
-function aiProd(i) { const p = PL[i], a = aip();
+function aiProd(i) { const p = PL[i], a = aip(i);
   if (p.fut && Math.random() < 0.45) futClose(i);
   else if (!p.fut && p.cash > 2500 && Math.random() < a.lev * 0.4) { const dir = marketMood === 'bear' ? -1 : marketMood === 'bull' ? 1 : (Math.random() < 0.5 ? 1 : -1); for (let n = 0; n < 1 + Math.floor(Math.random() * 3); n++) futOpen(i, dir); if (p.fut) toast(`${p.name} ${dir > 0 ? '做多' : '做空'}指數期貨 ${Math.abs(p.fut)} 口`, 1500); }
   if (p.cash > 4000 && Math.random() < 0.3) bondBuy(i, 2); else if (p.bondU && p.cash < 800) bondSell(i, p.bondU);

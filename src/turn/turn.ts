@@ -290,6 +290,7 @@ export async function turn(): Promise<void> {
             Math.random() < Math.max(0.15, 0.45 - tourPay(i).held * 0.04)
             ? 'short'
             : 'ring';
+    if (SIM && i === 0 && where[i] === FORK && window.__routePref) route = window.__routePref as typeof route; // 關卡模擬：照目標選路
     if (where[i] === FORK) p.tour = route === 'ring';
     if (SIM && where[i] === FORK) {
       const fk: Record<string, number> = (window.__ST!.fork ||= {});
@@ -353,8 +354,8 @@ export async function turn(): Promise<void> {
   for (const nn of met) if (!nn.gone) await G.npcMeet(i, nn);
   // 狹路相逢：電腦走過別人身邊會出特殊卡；被人走過的電腦也會反擊
   for (const j of metP) {
-    if ((i !== 0 || G.auto) && Math.random() < aip().enc && (await aiAttack(i, j, '⚔ 狹路相逢！'))) continue;
-    if (j !== 0 && Math.random() < aip().rea && !PL[j].jail && !PL[j].hosp) await aiAttack(j, i, `⚔ ${PL[j].name} 反擊！`);
+    if ((i !== 0 || G.auto) && Math.random() < aip(i).enc && (await aiAttack(i, j, '⚔ 狹路相逢！'))) continue;
+    if (j !== 0 && Math.random() < aip(j).rea && !PL[j].jail && !PL[j].hosp) await aiAttack(j, i, `⚔ ${PL[j].name} 反擊！`);
   }
   await landOn(i, ch.position.clone().add(new THREE.Vector3(0, 2.0, 0)));
   if (PL[0].out) return G.gameOver(null, 'bust');

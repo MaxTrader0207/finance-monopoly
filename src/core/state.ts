@@ -25,6 +25,7 @@ export const PFRESH = () => ({
   fqok: 0,
   tours: 0,
   tollIn: 0,
+  dmg: 0,
   one: false,
   nocard: 0,
   nobuy: false,
