@@ -23,6 +23,9 @@ export const FQ_GOOD_P = 0.5,
 /** 題目袋：抽完一輪才會重複（存的是題目在 FINQ 的編號） */
 export let FQB: number[] = [];
 
+/** Robo 在財經快問的加成：真人刪去 1 個錯誤選項，電腦答對率 +ROBO_FQ */
+export const ROBO_FQ = 0.1;
+
 export function nextFinq(): FinqItem {
   if (!FQB.length) FQB = FINQ.map((_, k) => k).sort(() => Math.random() - 0.5);
   return FINQ[FQB.pop()!];
@@ -38,9 +41,9 @@ export function finqBagRestore(d: string[] | null | undefined): void {
   FQB = (Array.isArray(d) ? d : []).map(q => at.get(q)).filter((k): k is number => k != null && !seen.has(k) && !!seen.add(k));
 }
 
-/** 這題的現金結果：答對有 FQ_GOOD_P 機率 +金額，答錯有 FQ_BAD_P 機率 −金額，其他情況 0 */
-export function finqOutcome(right: boolean): number {
-  const hit = Math.random() < (right ? FQ_GOOD_P : FQ_BAD_P),
+/** 這題的現金結果：答對有 FQ_GOOD_P 機率 +金額（sure＝一定賺，Robo 用），答錯有 FQ_BAD_P 機率 −金額，其他情況 0 */
+export function finqOutcome(right: boolean, sure = false): number {
+  const hit = Math.random() < (right ? FQ_GOOD_P : FQ_BAD_P) || (right && sure),
     v = FQ_MIN + 50 * Math.floor(Math.random() * ((FQ_MAX - FQ_MIN) / 50 + 1));
   return hit ? (right ? v : -v) : 0;
 }
@@ -55,14 +58,14 @@ export async function finq(i: PlayerIndex, head: THREE.Vector3): Promise<void> {
   if (i === 0 && !G.auto) {
     ans = await ask(
       '財經快問',
-      `<div class="timer"><i></i></div><p class="qlv"><span style="background:#e03e6b">💹 財經快問</span><span class="qtp">${Q.topic}</span></p><p class="qq">${Q.q}</p><p style="font-size:12.5px;color:#8a6b4a">20 秒內作答。答對有機會賺一筆，答錯有機會賠一筆（$${FQ_MIN}～$${FQ_MAX}）。</p>`,
-      order.map((k, n) => ({ label: 'ABCD'[n] + '．' + Q.options[k], value: k })),
+      `<div class="timer"><i></i></div><p class="qlv"><span style="background:#e03e6b">💹 財經快問</span><span class="qtp">${Q.topic}</span></p><p class="qq">${Q.q}</p><p style="font-size:12.5px;color:#8a6b4a">${abOf(i) === 'robot' ? '<b style="color:#0ea5e9">運算核心：已刪去 1 個錯誤選項，答對一定賺錢。</b>' : ''}20 秒內作答。答對有機會賺一筆，答錯有機會賠一筆（$${FQ_MIN}～$${FQ_MAX}）。</p>`,
+      (abOf(i) === 'robot' ? order.filter(k => k !== order.filter(z => z !== 0)[0]) : order).map((k, n) => ({ label: 'ABCD'[n] + '．' + Q.options[k], value: k })),
       { col: true, timeout: 20000, timeoutValue: -1, hd: 'q' },
     );
     right = ans === 0;
-  } else right = Math.random() < aip().quiz;   // Robo 的能力只用在知識挑戰
+  } else right = Math.random() < (abOf(i) === 'robot' ? Math.min(0.9, aip().quiz + ROBO_FQ) : aip().quiz);
   // 嗶嗶不受地球法律管轄，答錯財經快問也不會賠錢
-  const raw = finqOutcome(right),
+  const raw = finqOutcome(right, abOf(i) === 'robot'),   // Robo 答對一定賺錢
     alienSaved = raw < 0 && abOf(i) === 'alien',
     v = alienSaved ? 0 : raw;
   p.cash += v;

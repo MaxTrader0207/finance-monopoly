@@ -8,6 +8,7 @@ AI = sys.argv[4] if len(sys.argv) > 4 else 'normal'
 import os
 ROOT = sys.argv[5] if len(sys.argv) > 5 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 FILE = sys.argv[6] if len(sys.argv) > 6 else 'index.html'
+NOBIAS = 'true' if os.environ.get('NOBIAS') == '1' else 'false'   # NOBIAS=1：關掉電腦偏好攻擊 1 號位的加權
 srv = subprocess.Popen([sys.executable,"-m","http.server",str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 time.sleep(1)
 done = 0
@@ -20,7 +21,7 @@ async def worker(b, q, f):
         try:
             await pg.goto(f"http://localhost:{PORT}/{FILE}?sim=1", wait_until="domcontentloaded")
             await pg.wait_for_function("!!window.__simRun", timeout=60000)
-            r = await pg.evaluate(f"__simRun({cast}, {{mode:'wealth', len:1, ai:'{AI}'}})")
+            r = await pg.evaluate(f"__simRun({cast}, {{mode:'wealth', len:1, ai:'{AI}', noBias:{NOBIAS}}})")
             r['errs'] = errs[:3]; errs.clear()
             f.write(json.dumps(r, ensure_ascii=False) + "\n"); f.flush(); done += 1
             if done % 10 == 0: print('done', done, flush=True)

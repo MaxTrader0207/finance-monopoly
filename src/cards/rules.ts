@@ -11,6 +11,9 @@ import { ATK_KEYS, CARD, FIN_KEYS, HAND_MAX } from './catalog';
 // 公平開局：每人起始淨值相同（$9,000）＝ 一家當董事長的公司 20 股＋另一家 8 股＋現金，手牌 2 張金融卡＋1 張特殊卡
 export const START_WORTH = 9000;
 
+/** 後手補償：第 3、4 位玩家開局多拿的現金。模擬顯示先擲骰的玩家第一圈先搶到公司，第 3 天時 3、4 號位平均落後約 $350／$540 */
+export const SEAT_BONUS: readonly number[] = [0, 0, 300, 500];
+
 /** 開局發牌與配股：每人淨值相同，一家當董事長（20 股）＋另一家 8 股＋現金，2 張金融卡＋1 張特殊卡 */
 export function dealStart(): void {
   PL.forEach(p => {
@@ -30,7 +33,7 @@ export function dealStart(): void {
       p.hold[id] = q;
       p.cost[id] = q * COMP[id][2];
     });
-    p.cash = Math.round(START_WORTH - stockVal(i));
+    p.cash = Math.round(START_WORTH - stockVal(i)) + (SEAT_BONUS[i] || 0);
     const fin = FIN_KEYS.filter(k => !CARD[k].passive);
     p.cards = [0, 1].map(() => fin[Math.floor(Math.random() * fin.length)]).concat(ATK_KEYS[Math.floor(Math.random() * ATK_KEYS.length)]);
   });

@@ -11,7 +11,7 @@ import { PL, ROSTER } from '../core/state';
 import { aip } from './difficulty';
 import { next } from '../board/path';
 import { CHAIR_MIN, FREE_MIN, chairOf, feeOf, floatOf, give, loanRoom, stockVal, worth } from '../market/economy';
-import { fmt, toast, wait } from '../core/util';
+import { SIM, fmt, toast, wait } from '../core/util';
 import { G } from '../core/game';
 import * as THREE from 'three';
 import type { CardKey, PlayerIndex } from '../core/types';
@@ -110,7 +110,7 @@ export function atkScore(i: PlayerIndex, k: CardKey, t: PlayerIndex): number {
   const q = PL[t],
     lead = PL.map((_, j) => worth(j)).sort((a, b) => b - a)[0];
   let s = 10 + (worth(t) / Math.max(1, lead)) * 20;
-  if (t === 0) s += aip().bias; // 偏好打領先者；積極難度特別愛找真人玩家麻煩
+  if (t === 0 && !(SIM && window.__noBias)) s += aip().bias; // 偏好打領先者；積極難度特別愛找真人玩家麻煩
   if (q.cards.includes('shield')) s -= 25;
   if (k === 'audit') s += q.cash / 200;
   if (k === 'scam' || k === 'collect') s += Math.min(q.cash, 400) / 40;

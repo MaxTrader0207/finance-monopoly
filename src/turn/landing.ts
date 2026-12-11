@@ -14,6 +14,11 @@ import { drawCard } from '../cards/rules';
 import { CARD, HAND_MAX, cardBg, cardSvg, cardTag } from '../cards/catalog';
 import { payMed, sendTo } from '../cards/effects';
 import { applyNews, effectText, pickNews } from '../market/news';
+import { FATE_DATA } from '../data';
+import type { FateItem } from '../data/types';
+
+/** 命運事件（data/fate.json） */
+export const FATE: readonly FateItem[] = FATE_DATA;
 import { settleDebt } from './bankruptcy';
 import type { AskButton, PlayerIndex } from '../core/types';
 
@@ -64,7 +69,9 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
       PL.forEach((q, k) => {
         const share = held ? (half * (q.hold[id] || 0)) / held : 0;
         q.cash += share + (k === ch ? half + lord : 0);
+        if (SIM) window.__ST!.seat.tollGot[k] += share + (k === ch ? half + lord : 0);
       });
+      if (SIM) window.__ST!.seat.tollPaid[i] += fee + lord;
       G.pop('-$' + (fee + lord), '#e5484d', head);
       toast(
         `${p.name} 踩到 ${c[0]}<small>付服務費 $${fmt(fee + lord)}${mm > 1 ? `（${PL[ch].name} 壟斷${IND[c[1]][1]} ${mono} 家，×${mm}）` : ''}${x2 ? '（過路費加倍！）' : ''}${lord ? `（含包租公加收 $${lord}）` : ''}：一半給董事長 ${PL[ch].name}，一半按持股分給股東</small>`,
@@ -110,6 +117,10 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
           p.margin = false;
         }
         give(i, id, q, unit);
+        if (SIM) {
+          window.__ST!.seat.buyN[i]++;
+          window.__ST!.seat.buyV[i] += cost;
+        }
         G.pop('+' + q + ' 股', '#3b82f6', head);
         if (bot) toast(`${p.name} ${abOf(i) === 'trade' ? '8 折' : '9 折'}認購 ${c[0]} ${q} 股`);
       }
@@ -169,25 +180,37 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
     toast(`突發新聞<small>${n.t}<br>${effectText(n.e)}</small>`, 2200);
     await wait(800);
   } else if (t === 'fate') {
-    const F: [number, string][] = [
-      [200, '股東會紀念品轉賣'],
-      [500, '領到年終獎金'],
-      [300, '定期定額滾出複利'],
-      [-400, '誤信假投顧群組被騙，記得先查證'],
-      [-300, '手機摔壞，維修費'],
-      [0, '獲贈員工認股'],
-    ];
-    const FF = abOf(i) === 'lucky' ? F.filter(f => f[0] >= 0) : F,
-      [v, txt] = FF[Math.floor(Math.random() * FF.length)];
+    // 命運事件在 data/fate.json；小莉只會遇到好事（不扣錢的事件）
+    const FF = abOf(i) === 'lucky' ? FATE.filter(f => (f.cash || 0) >= 0 && (f.pct || 0) >= 0) : FATE,
+      F = FF[Math.floor(Math.random() * FF.length)];
+    let v = F.cash || 0;
+    if (F.pct) v = Math.sign(F.pct) * Math.min(F.max ?? Infinity, Math.max(F.min ?? 0, Math.round(Math.abs(p.cash * F.pct) / 10) * 10));
     if (v) {
       p.cash += v;
       G.pop((v > 0 ? '+$' : '-$') + Math.abs(v), v > 0 ? '#22b573' : '#e5484d', head);
-      toast(`命運：${txt}<small>${v > 0 ? '+' : '-'}$${Math.abs(v)}</small>`, 1800);
-    } else {
-      const id = Math.floor(Math.random() * COMP.length);
-      if (floatOf(id) >= 3) give(i, id, 3, COMP[id][2]);
-      G.pop('+3 股', '#3b82f6', head);
-      toast(`命運：${txt}<small>${COMP[id][0]} 3 股</small>`);
+      toast(`命運：${F.text}<small>${v > 0 ? '+' : '-'}$${Math.abs(v)}</small>`, 1800);
+    } else if (F.shares) {
+      const pool = COMP.map((_, id) => id).filter(id => (!F.ind || COMP[id][1] === F.ind) && floatOf(id) >= F.shares!),
+        id = pool[Math.floor(Math.random() * pool.length)];
+      if (id != null) {
+        give(i, id, F.shares, COMP[id][2]);
+        G.pop(`+${F.shares} 股`, '#3b82f6', head);
+        toast(`命運：${F.text}<small>${COMP[id][0]} ${F.shares} 股</small>`);
+      } else toast(`命運：${F.text}<small>可惜市場上沒有股票可以送了</small>`);
+    } else if (F.card) {
+      if (p.cards.length < HAND_MAX) {
+        const k = drawCard(i);
+        G.pop('+1 卡', '#3b82f6', head);
+        toast(`命運：${F.text}<small>得到「${CARD[k].name}」</small>`);
+      } else {
+        p.cash += 200;
+        G.pop('+$200', '#22b573', head);
+        toast(`命運：${F.text}<small>手牌滿了，改領 $200</small>`);
+      }
+    } else toast(`命運：${F.text}`);
+    if (SIM) {
+      const fs: Record<string, number> = (window.__ST!.fate ||= {});
+      fs[F.text] = (fs[F.text] || 0) + 1;
     }
   } else if (t === 'tax') {
     if (p.taxfree) {

@@ -52,6 +52,17 @@ export interface FinqItem {
   good: string;
   bad: string;
 }
+/** 命運事件：cash＝固定金額；pct＝現金的比例（min／max 為金額上下限）；shares＝送股（ind 限定產業）；card＝抽一張金融卡；都沒有＝沒事 */
+export interface FateItem {
+  text: string;
+  cash?: number;
+  pct?: number;
+  min?: number;
+  max?: number;
+  shares?: number;
+  ind?: IndustryKey;
+  card?: boolean;
+}
 export type AbilityKey = 'salary' | 'divi' | 'trade' | 'lucky' | 'alien' | 'rich' | 'landlord' | 'robot';
 /** 角色：ab 為能力代號（規則寫在程式）；roll 為專屬擲骰動作編號 */
 export interface Character {

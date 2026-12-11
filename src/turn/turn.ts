@@ -44,6 +44,9 @@ export function tourPay(i: PlayerIndex): { held: number; pay: number } {
 
 /** 收盤：套用新聞、結算選擇權／漲跌預測／定存／護盤／角色能力／融資利息／加密幣／放空／公債，檢查斷頭與欠款，抽下一則新聞 */
 
+/** 阿發每天收盤的打工收入 */
+export const SALARY_DAY = 40;
+
 /** 嗶嗶經過起點的外星補給：一定拿 ALIEN_BONUS 現金＋一張金融卡；手牌已滿時改多拿 ALIEN_CASH */
 export const ALIEN_BONUS = 200,
   ALIEN_CASH = 250;
@@ -86,8 +89,8 @@ export async function closeDay(): Promise<void> {
       p.guard = false;
     }
     if (abOf(i) === 'salary') {
-      p.cash += 25;
-      if (i === 0) notes.push('新手運：打工收入 $25');
+      p.cash += SALARY_DAY;
+      if (i === 0) notes.push(`新手運：打工收入 $${SALARY_DAY}`);
     }
     if (abOf(i) === 'divi') {
       const dv = Math.round(stockVal(i) * 0.006);
