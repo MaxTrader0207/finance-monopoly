@@ -1,4 +1,5 @@
 // 卡牌效果：使用金融卡、對對手使用特殊卡，以及相關的共用動作（選公司、調股價、瞬移、送監獄／醫院）
+import { achUnlock } from '../ui/achievements';
 import { HOSP, JAIL } from '../board/layout';
 import { drawBoard } from '../scene/landmarks';
 import { compTex } from '../scene/ground';
@@ -50,6 +51,7 @@ export async function useCard(i: PlayerIndex, n: number, tgt?: PlayerIndex | nul
       th = () => chars[T].position.clone().add(new THREE.Vector3(0, 2.0, 0)),
       S2 = hasShield(q.cards);
     if (S2 >= 0) {
+      if (T === 0) achUnlock('shield');
       // 防火牆可以擋 2 次：第一次擋下後變成「剩 1 次」，第二次才用掉
       const last = q.cards[S2] === 'shield1';
       if (last) q.cards.splice(S2, 1);

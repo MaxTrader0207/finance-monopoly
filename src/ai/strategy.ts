@@ -227,7 +227,7 @@ export function newsBias(): number {
   return (e.all || 0) + inds.reduce((s, k) => s + (e[k] || 0), 0) / inds.length;
 }
 
-/** 積極難度的「老手直覺」：看明天新聞對各公司的影響，賣掉會跌的、買進會漲的 */
+/** 依明天新聞布局：賣掉會跌的、買進會漲的（含單一公司新聞）。積極難度每回合常用（老手直覺），其他難度在用了內線消息卡後使用 */
 export function aiPeek(i: PlayerIndex): void {
   const p = PL[i],
     n = G.nextNews,
@@ -284,7 +284,10 @@ export async function aiFinCards(i: PlayerIndex): Promise<void> {
     } else {
       await G.useCard(i, n);
       toast(`${p.name} 使用金融卡<small>${CARD[k].name}</small>`);
-      if (k === 'insider') knows = true;
+      if (k === 'insider') {
+        knows = true;
+        aiPeek(i); // 知道明天的新聞：依產業與單一公司的利多利空買賣
+      }
     }
     used++;
     await wait(600);

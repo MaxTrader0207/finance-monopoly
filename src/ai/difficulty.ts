@@ -28,7 +28,7 @@ export const AIP: Record<'easy' | 'normal' | 'hard', AiProfile & { note: string 
     max: 1,
     enc: 0.5,
     rea: 0.3,
-    bias: 5,
+    bias: 2,
     fin: 2,
     quiz: 0.6,
     peek: 0,

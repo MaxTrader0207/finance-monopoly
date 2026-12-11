@@ -1,5 +1,6 @@
 // 財經快問：題目在 data/finq.json（options 第一個是正確答案，出題時打亂順序）
 // 和知識挑戰不同：答對不一定有獎金、答錯也不一定沒事——答對有機會賺一筆，答錯有機會賠一筆
+import { achAdd } from '../ui/achievements';
 import { FINQ_DATA } from '../data';
 import { G } from '../core/game';
 import { PL } from '../core/state';
@@ -66,6 +67,7 @@ export async function finq(i: PlayerIndex, head: THREE.Vector3): Promise<void> {
   } else right = Math.random() < (abOf(i) === 'robot' ? Math.min(0.9, aip(i).quiz + ROBO_FQ) : aip(i).quiz);
   // 嗶嗶不受地球法律管轄，答錯財經快問也不會賠錢
   if (right) p.fqok = (p.fqok || 0) + 1;
+  if (right && i === 0) achAdd('fq');
   const raw = finqOutcome(right, abOf(i) === 'robot'),   // Robo 答對一定賺錢
     alienSaved = raw < 0 && abOf(i) === 'alien',
     v = alienSaved ? 0 : raw;

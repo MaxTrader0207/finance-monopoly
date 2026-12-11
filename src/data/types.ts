@@ -71,6 +71,14 @@ export interface FateItem {
   ind?: IndustryKey;
   card?: boolean;
 }
+/** 成就：need＝累計型成就要達到的次數 */
+export interface AchItem {
+  id: string;
+  icon: string;
+  name: string;
+  desc: string;
+  need?: number;
+}
 export type AbilityKey = 'salary' | 'divi' | 'trade' | 'lucky' | 'alien' | 'rich' | 'landlord' | 'robot';
 /** 角色：ab 為能力代號（規則寫在程式）；roll 為專屬擲骰動作編號 */
 export interface Character {

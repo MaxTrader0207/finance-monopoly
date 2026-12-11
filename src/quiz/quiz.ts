@@ -1,5 +1,6 @@
 // 知識挑戰：題目在 data/quiz.json（options 第一個是正確答案，出題時打亂順序）
 // 依遊戲進度調整難度；答對得獎金（連對加碼）與一張金融卡；Robo 會刪去 2 個錯誤選項
+import { achAdd } from '../ui/achievements';
 import { QUIZ_DATA } from '../data';
 import { G } from '../core/game';
 import { PL } from '../core/state';
@@ -112,6 +113,7 @@ export async function quiz(i: PlayerIndex, head: THREE.Vector3): Promise<void> {
       { hd: right ? 'q' : '' },
     );
   } else right = Math.random() < (abOf(i) === 'robot' ? 0.85 : aip(i).quiz);
+  if (right && i === 0) achAdd('quiz');
   G.sfx(right ? 'ok' : 'ng');
   PL[i].quizx2 = false;
   if (right) {

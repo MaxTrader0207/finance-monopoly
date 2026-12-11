@@ -33,7 +33,7 @@ const { flags, spinners, blinkers, windows, building, CAPS, _cv1, _cv2, capSp, c
 let pop = SceneModule.pop;
 const { fmt, SIM, simYield, tween, wait, READ_EXTRA, toastT, toast } = UtilModule;
 const { ROSTER, PL, PFRESH } = StateModule;
-const { say, ask, LogEntry, EVLOG, logEv, renderLog, toggleLog, GFX_LADDER, GfxLevel, GFX_NAME, GFX_SPEC, autoLevel, gfxSpec, applyGfx, SLOW_FPS, perfFrame, decoFrame, resetAutoGfx, perfState } = UiModule;
+const { ACH, achEnable, achUnlock, achAdd, achWinWith, achProgress, achGot, achCount, achReset, achHook, setAchHook, achHTML, say, ask, LogEntry, EVLOG, logEv, renderLog, toggleLog, GFX_LADDER, GfxLevel, GFX_NAME, GFX_SPEC, autoLevel, gfxSpec, applyGfx, SLOW_FPS, perfFrame, decoFrame, resetAutoGfx, perfState } = UiModule;
 const { abOf, luckyDraw, SKIN, eye, makeChar, makeCharC, SLOT, buildChar, chars, setCast, where, standY, spot, ring, bindPlayerCards, pStatus, hud, selectChar } = CharactersModule;
 const { W, H, S, RING, SHORT, BX, FORK, JOIN, NR, JAIL, HOSP, HXE, HZE, KX, KZ, ringXY, tiles, wp, outward, TCOL, TNAME, next } = BoardModule;
 const { IND, COMP, INIT, BT, BTYPE, BTYPE0, CHAIR_MIN, FREE_MIN, FEE, TAX, feeOf, taxOf, floatOf, stockVal, BUILD_KEEP, buildVal, worth, LOAN_RATE, MAINT, LOAN_CAP, mRatio, loanRoom, marginCall, indexNow, chairOf, updateChair, give, sellShares, GameMode, ModeKey, MODES, LENS, CFG, goalOf, goalText, openGoal, setupGame, NEWS, pickNews, effectText, applyNews, marketHTML, openMarket } = MarketModule;

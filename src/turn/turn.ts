@@ -1,5 +1,6 @@
 // 回合流程：真人玩家準備、擲骰移動、落點與相遇、回合結束換人、收盤結算、遊戲結束
 // closeDay／gameOver／endTurn 會被其他片段包裝（走勢圖、商品、模擬模式、勝利動畫），所以彼此呼叫一律經由 G
+import { achUnlock } from '../ui/achievements';
 import { tileMeshes } from '../scene/ground';
 import { FORK, JOIN, RING, SHORT } from '../board/layout';
 import { coins } from '../scene/fx';
@@ -320,6 +321,7 @@ export async function turn(): Promise<void> {
     if (nt === JOIN && from === JOIN - 1 && p.tour) {
       p.tour = false;
       p.tours = (p.tours || 0) + 1;
+      if (i === 0) achUnlock('tour');
       const { held, pay } = tourPay(i);
       p.cash += pay;
       coins(ch.position.clone().add(new THREE.Vector3(0, 0.8, 0)), true);

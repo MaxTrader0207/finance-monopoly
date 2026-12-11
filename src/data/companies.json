@@ -69,7 +69,7 @@
     "name": "光合葉",
     "industry": "energy",
     "price": 51.1,
-    "building": "shop"
+    "building": "office"
   },
   {
     "name": "雷電豆",
@@ -81,13 +81,13 @@
     "name": "浪潮能",
     "industry": "energy",
     "price": 39.6,
-    "building": "shop"
+    "building": "office"
   },
   {
     "name": "太陽橘",
     "industry": "energy",
     "price": 45.2,
-    "building": "shop"
+    "building": "office"
   },
   {
     "name": "點點網",

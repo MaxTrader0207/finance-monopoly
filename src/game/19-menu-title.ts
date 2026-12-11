@@ -77,6 +77,7 @@ async function startGame(load) {
       dealStart(); PL.forEach((p, i) => { if (abOf(i) === 'trade' && i === 0) p.orders = 4; }); break; } }
   MAXDAY = CAMP.lv ? CAMP.lv.days : LENS[CFG.len].d;
   started = true; document.body.classList.remove('intitle'); $('title').hidden = true;
+  achEnable(true); achCheckCamp();
   audioInit(); applySet();
   controls.autoRotate = false; setOverview(false);
   if (load) applySave(load);
@@ -93,7 +94,7 @@ document.body.classList.add('intitle'); setOverview(true); controls.autoRotate =
 { const sv = latestSave(); $('tCont').disabled = !sv; $('tContInfo').textContent = saveInfo(sv);
   $('tNew').onclick = () => startGame(null); $('tCamp').onclick = () => { audioInit(); campMenu(); };
   setTimeout(() => { const nx = LS.get('fm_campnext'); if (nx != null) { LS.del('fm_campnext'); CAMP.idx = nx; CAMP.lv = CAMP_LV[nx]; startGame(null); } else if (LS.get('fm_campmenu')) { LS.del('fm_campmenu'); campMenu(); } }, 300);   // 模組全部載入後再執行
-  $('tGuide').onclick = () => { audioInit(); openGuide(); }; $('tCont').onclick = () => startGame(latestSave()); $('tLoad').disabled = !sv; $('tLoad').onclick = () => saveMenu('load'); $('tSet').onclick = () => { audioInit(); settingsMenu(); }; }
+  $('tGuide').onclick = () => { audioInit(); openGuide(); }; $('tAch').onclick = () => { audioInit(); openAch(); }; $('tCont').onclick = () => startGame(latestSave()); $('tLoad').disabled = !sv; $('tLoad').onclick = () => saveMenu('load'); $('tSet').onclick = () => { audioInit(); settingsMenu(); }; }
 $('go').addEventListener('click', () => audioInit());
 $('title').addEventListener('pointerdown', () => audioInit());
 $('nowPlaying').onclick = () => { audioInit(); nextTrack(); sfx('click'); };

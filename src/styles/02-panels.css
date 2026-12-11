@@ -14,3 +14,10 @@
 .rL::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,#fff8 50%,transparent 60%);animation:rlShine 2.6s linear infinite;pointer-events:none}
 @keyframes rlShine{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
 .ctag.rar{font-weight:700}
+
+/* 成就列表 */
+.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px}
+.ach{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:#f4efe6;opacity:.6}
+.ach.got{opacity:1;background:#fff6dc;box-shadow:0 0 0 2px #f5b400 inset}
+.ach .aico{font-size:24px;width:32px;text-align:center}
+.ach b{display:block;font-size:14px}.ach small{font-size:12px;color:#8a6b4a;line-height:1.35}

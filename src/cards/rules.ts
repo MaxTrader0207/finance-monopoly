@@ -5,6 +5,7 @@ import { abOf } from '../characters/abilities';
 import { PL } from '../core/state';
 import { chairOf, stockVal, updateChair } from '../market/economy';
 import { CFG } from '../market/goal';
+import { achAdd, achUnlock } from '../ui/achievements';
 import { G } from '../core/game';
 import type { CardKey, CompanyId, PlayerIndex } from '../core/types';
 import { ATK_KEYS, CARD, FIN_KEYS, HAND_MAX, pickWeighted } from './catalog';
@@ -51,6 +52,13 @@ export function dealStart(): void {
 export function drawCard(i: PlayerIndex, kind: 'fin' | 'atk' = 'fin'): CardKey {
   const k = pickWeighted(kind === 'atk' ? ATK_KEYS : FIN_KEYS);
   if (PL[i].cards.length < HAND_MAX) PL[i].cards.push(k);
+  if (i === 0) {
+    if (CARD[k].rarity === 'L') {
+      achUnlock('legend');
+      achAdd('legend');
+    }
+    if (PL[0].cards.length >= HAND_MAX) achUnlock('full_hand');
+  }
   return k;
 }
 

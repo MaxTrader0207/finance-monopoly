@@ -4,7 +4,8 @@ on:
     branches: [main]
   pull_request:
 jobs:
-  build-and-test:
+  # 第一段：資料檢查、型別檢查、建置；建好的單一 HTML 交給下一段
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,44 +20,53 @@ jobs:
         run: npm run typecheck
       - name: 建置（單一 HTML）
         run: npx vite build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-build
+          path: dist/index.html
+
+  # 第二段：瀏覽器測試分成 4 組同時跑（每組各自開一台機器）
+  ui-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - name: 基本與卡牌
+            tests: smoke_test cards_ui_test depth_test achievements_test
+          - name: 行情、落點、題目
+            tests: market_ui_test quiz_npc_ui_test finq_test fate_news_test
+          - name: 規則與存檔
+            tests: building_worth_test rules_misc_test tour_test save_quiz_test perf_test
+          - name: 關卡與勝利動畫
+            tests: campaign_test victory_test
+    name: 測試（${{ matrix.group.name }}）
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-build
+          path: dist
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: 安裝 Playwright
         run: pip install playwright && python -m playwright install --with-deps chromium
-      - name: 冒煙測試
-        run: python tests/smoke_test.py
-      - name: 卡牌介面測試
-        run: python tests/cards_ui_test.py
-      - name: 行情與落點介面測試
-        run: python tests/market_ui_test.py
-      - name: 知識挑戰與 NPC 介面測試
-        run: python tests/quiz_npc_ui_test.py
-      - name: 建築淨值測試
-        run: python tests/building_worth_test.py
-      - name: 玩法深度測試
-        run: python tests/depth_test.py
-      - name: 關卡模式測試
-        run: python tests/campaign_test.py
-      - name: 規則細節測試
-        run: python tests/rules_misc_test.py
-      - name: 命運與新聞測試
-        run: python tests/fate_news_test.py
-      - name: 財經快問測試
-        run: python tests/finq_test.py
-      - name: 環城巡禮測試
-        run: python tests/tour_test.py
-      - name: 存檔題目袋測試
-        run: python tests/save_quiz_test.py
-      - name: 效能機制測試
-        run: python tests/perf_test.py
-      - name: 勝利動畫測試（阿發、嗶嗶）
-        run: python tests/victory_test.py --only 0,4 --no-extra
+      - name: 執行測試
+        run: |
+          fail=0
+          for t in ${{ matrix.group.tests }}; do
+            echo "::group::$t"
+            if [ "$t" = victory_test ]; then args="--only 0,4 --no-extra"; else args=""; fi
+            python tests/$t.py $args || { echo "::error::$t 失敗"; fail=1; }
+            echo "::endgroup::"
+          done
+          exit $fail
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && contains(matrix.group.tests, 'victory_test')
         with:
-          name: game-build
+          name: victory-report
           path: |
-            dist/index.html
             victory_report.md
             vt_*.png
