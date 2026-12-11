@@ -74,7 +74,7 @@ async function startGame(load) {
   else if (CAMP.lv) await campSetup();
   else { for (;;) { if (!(await setupGame())) return; const cid = await selectChar(); if (cid == null) continue;
       const rest = ROSTER.map((_, k) => k).filter(k => k !== cid).sort(() => Math.random() - 0.5).slice(0, 3); setCast([cid, ...rest]);
-      dealStart(); PL.forEach((p, i) => { if (abOf(i) === 'rich') p.cash += 500; if (abOf(i) === 'trade' && i === 0) p.orders = 4; }); break; } }
+      dealStart(); PL.forEach((p, i) => { if (abOf(i) === 'trade' && i === 0) p.orders = 4; }); break; } }
   MAXDAY = CAMP.lv ? CAMP.lv.days : LENS[CFG.len].d;
   started = true; document.body.classList.remove('intitle'); $('title').hidden = true;
   audioInit(); applySet();

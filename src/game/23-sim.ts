@@ -29,6 +29,6 @@ if (SIM) {
     window.__simDone && window.__simDone(res); };
   window.__simRun = (cast, cfg) => new Promise(res => { window.__simDone = res; window.__noBias = !!cfg.noBias; delete cfg.noBias;
     Object.assign(CFG, cfg); MAXDAY = LENS[CFG.len].d; started = true; document.body.classList.remove('intitle'); $('title').hidden = true;
-    setCast(cast); dealStart(); PL.forEach((p, i) => { if (abOf(i) === 'rich') p.cash += 500; });
+    setCast(cast); dealStart();
     auto = true; cur = 0; busy = false; turn(); });
 }

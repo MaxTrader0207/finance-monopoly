@@ -44,7 +44,7 @@ const { alive, aliveIdx, settleDebt, bankrupt, FATE, landOn, rollAnim2, quickRol
 let closeDay = TurnModule.closeDay;
 let gameOver = TurnModule.gameOver;
 let endTurn = TurnModule.endTurn;
-const { CARD, CARD_KEYS, FIN_KEYS, ATK_KEYS, HAND_MAX, cardSvg, cardBg, cardTag, attack, pickCompany, bumpPrice, warp, sendTo, payMed, renderHand, cardMenu, START_WORTH, SEAT_BONUS, dealStart, drawCard, canAct, others, mostHeld, cardOk } = CardsModule;
+const { CARD, CARD_KEYS, FIN_KEYS, ATK_KEYS, HAND_MAX, cardSvg, cardBg, cardTag, attack, pickCompany, bumpPrice, warp, sendTo, payMed, renderHand, cardMenu, START_WORTH, SEAT_BONUS, RICH_BONUS, dealStart, drawCard, canAct, others, mostHeld, cardOk } = CardsModule;
 let useCard = CardsModule.useCard;
 const { AIP, aip, aiPre, TAUNT, taunt, atkScore, aiAttack, tileScore, bestDice, newsBias, aiFinCards } = AiModule;
 const { FINQ, FQ_GOOD_P, FQ_BAD_P, FQ_MIN, FQ_MAX, FQB, ROBO_FQ, nextFinq, finqBagSnap, finqBagRestore, finqOutcome, finq, QuizLevel, Question, QUIZ, ROBO_QUIZ, quizBonus, QLV, QB, pickLevel, nextQuiz, QuizBagSave, quizBagSnap, quizBagRestore, quiz } = QuizModule;

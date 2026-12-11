@@ -34,7 +34,7 @@ function campMenu() {
 async function campSetup() {
   const L = CAMP.lv; let cid = L.cid; if (cid == null) { cid = await selectChar(); if (cid == null) cid = 0; }
   CFG.mode = 'wealth'; CFG.ai = L.ai; const rest = ROSTER.map((_, k) => k).filter(k => k !== cid).sort(() => Math.random() - 0.5).slice(0, 3);
-  setCast([cid, ...rest]); dealStart(); PL.forEach((p, i) => { if (abOf(i) === 'rich') p.cash += 500; }); if (L.setup) L.setup();
+  setCast([cid, ...rest]); dealStart(); if (L.setup) L.setup();
 }
 // 掛勾：勝負判定、目標列、開局說明、結算
 { const _cw = checkWin; checkWin = () => CAMP.lv ? (!CAMP.lv.end && campDone() ? 0 : null) : _cw(); }
