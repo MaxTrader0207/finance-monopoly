@@ -1,7 +1,7 @@
 {
   "name": "finance-monopoly",
   "private": true,
-  "version": "0.16.1",
+  "version": "0.17.0",
   "type": "module",
   "description": "金融大玩家 — Wei Studio",
   "scripts": {

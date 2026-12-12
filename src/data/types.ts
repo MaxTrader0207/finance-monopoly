@@ -79,6 +79,11 @@ export interface AchItem {
   desc: string;
   need?: number;
 }
+/** 交易小遊戲的題材：需要還是想要的開銷、漲跌猜猜看的消息 */
+export interface MinigameData {
+  budget: { t: string; need: boolean }[];
+  clues: { t: string; up: boolean }[];
+}
 export type AbilityKey = 'salary' | 'divi' | 'trade' | 'lucky' | 'alien' | 'rich' | 'landlord' | 'robot';
 /** 角色：ab 為能力代號（規則寫在程式）；roll 為專屬擲骰動作編號 */
 export interface Character {

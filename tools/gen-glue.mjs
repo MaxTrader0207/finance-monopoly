@@ -7,7 +7,7 @@ const ROOT = new URL('..', import.meta.url).pathname, P = ROOT + 'src/game/00-co
 const link = JSON.parse(fs.readFileSync('/tmp/link-result.json', 'utf8'));
 const WRAPPED = new Set(JSON.parse(fs.readFileSync(ROOT + 'tools/wrapped.json', 'utf8')));
 const MODS = [['SceneModule', '/src/scene/index.ts', 'src/scene/'], ['UtilModule', '/src/core/util.ts', 'src/core/util.ts'], ['StateModule', '/src/core/state.ts', 'src/core/state.ts'], ['UiModule', '/src/ui/index.ts', 'src/ui/'], ['CharactersModule', '/src/characters/index.ts', 'src/characters/'], ['BoardModule', '/src/board/index.ts', 'src/board/'], ['MarketModule', '/src/market/index.ts', 'src/market/'],
-  ['TurnModule', '/src/turn/index.ts', 'src/turn/'], ['CardsModule', '/src/cards/index.ts', 'src/cards/'], ['AiModule', '/src/ai/index.ts', 'src/ai/'], ['QuizModule', '/src/quiz/index.ts', 'src/quiz/'], ['NpcModule', '/src/npc/index.ts', 'src/npc/']];
+  ['TurnModule', '/src/turn/index.ts', 'src/turn/'], ['CardsModule', '/src/cards/index.ts', 'src/cards/'], ['AiModule', '/src/ai/index.ts', 'src/ai/'], ['QuizModule', '/src/quiz/index.ts', 'src/quiz/'], ['NpcModule', '/src/npc/index.ts', 'src/npc/'], ['MinigameModule', '/src/minigame/index.ts', 'src/minigame/']];
 // 先依原本順序載入「載入時會建立 3D 場景」的模組（見 tools/load-order.json）
 const ORDER = JSON.parse(fs.readFileSync(ROOT + 'tools/load-order.json', 'utf8'));
 const lines = ORDER.map(f => `import '/${f}';`);

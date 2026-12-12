@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const D = n => JSON.parse(fs.readFileSync(new URL(`../src/data/${n}.json`, import.meta.url), 'utf8'));
 const err = [], ok = (c, m) => { if (!c) err.push(m); };
 const color = s => typeof s === 'string' && /^#[0-9a-f]{3,8}$/i.test(s);
-const ind = D('industries'), bld = D('buildings'), comp = D('companies'), news = D('news'), cards = D('cards'), quiz = D('quiz'), chars = D('characters'), npcs = D('npcs'), camp = D('campaign'), finq = D('finq'), fate = D('fate'), ach = D('achievements');
+const ind = D('industries'), bld = D('buildings'), comp = D('companies'), news = D('news'), cards = D('cards'), quiz = D('quiz'), chars = D('characters'), npcs = D('npcs'), camp = D('campaign'), finq = D('finq'), fate = D('fate'), ach = D('achievements'), mgd = D('minigames');
 const IK = Object.keys(ind), BK = bld.map(b => b.k);
 for (const [k, v] of Object.entries(ind)) { ok(v.name, `產業 ${k} 缺名稱`); ok(color(v.color), `產業 ${k} 顏色格式錯誤`); }
 bld.forEach((b, i) => ok(b.k && b.name && b.rate > 0 && b.mul >= 0, `建築 #${i} 欄位不完整`));
@@ -28,6 +28,8 @@ fate.forEach((f, i) => { const at = `命運 #${i + 1}「${f.text}」`; ok(f.text
 ok(fate.some(f => (f.cash || 0) >= 0 && (f.pct || 0) >= 0), '命運至少要有一個不扣錢的事件（小莉用）');
 ok(new Set(ach.map(a => a.id)).size === ach.length, '成就 id 重複');
 ach.forEach((a, i) => ok(a.id && a.name && a.desc && a.icon, `成就 #${i + 1} 缺欄位`));
+ok(mgd.budget.filter(x => x.need).length >= 6 && mgd.budget.filter(x => !x.need).length >= 6, '需要還是想要：「需要」與「想要」各至少 6 項');
+ok(mgd.clues.filter(x => x.up).length >= 4 && mgd.clues.filter(x => !x.up).length >= 4, '漲跌猜猜看：利多與利空消息各至少 4 則');
 const cnames = new Set(comp.map(c => c.name));
 news.forEach((n, i) => Object.entries(n.co || {}).forEach(([name, v]) => { ok(cnames.has(name), `新聞 #${i + 1}「${n.title}」的公司「${name}」不存在`); ok(Math.abs(v) <= 0.1, `新聞 #${i + 1} 公司漲跌幅超過 10%`); }));
 const fqs = new Set();

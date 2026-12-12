@@ -303,6 +303,27 @@ export function tileTex(t: string, comp: Company | null): THREE.CanvasTexture & 
       });
       x.restore();
       outline('金融卡', 128, 214, 44);
+    } else if (t === 'mg') {
+      // 搖桿＋上漲箭頭
+      x.beginPath();
+      x.roundRect(62, 70, 132, 70, 30);
+      x.fill();
+      x.fillStyle = col;
+      x.beginPath();
+      x.arc(100, 105, 12, 0, Math.PI * 2);
+      x.fill();
+      x.fillRect(140, 99, 26, 12);
+      x.fillRect(147, 92, 12, 26);
+      x.strokeStyle = '#ffd23f';
+      x.lineWidth = 9;
+      x.lineCap = 'round';
+      x.beginPath();
+      x.moveTo(72, 62);
+      x.lineTo(108, 36);
+      x.lineTo(132, 52);
+      x.lineTo(176, 22);
+      x.stroke();
+      outline('小遊戲', 128, 214, 44);
     } else if (t === 'fq') {
       x.beginPath();
       x.arc(128, 100, 56, 0, Math.PI * 2);

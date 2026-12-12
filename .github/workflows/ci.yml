@@ -34,7 +34,7 @@ jobs:
       matrix:
         group:
           - name: 基本與卡牌
-            tests: smoke_test cards_ui_test depth_test achievements_test
+            tests: smoke_test cards_ui_test depth_test achievements_test minigame_test
           - name: 行情、落點、題目
             tests: market_ui_test quiz_npc_ui_test finq_test fate_news_test
           - name: 規則與存檔

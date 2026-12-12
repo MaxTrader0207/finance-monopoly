@@ -4,7 +4,8 @@ Wei Studio 開發中的 3D 卡通小鎮金融桌遊《金融大玩家》：買�
 
 - 技術：Three.js 0.160 + Vite + TypeScript
 - 建置結果：**單一 HTML 檔**（`dist/index.html`），雙擊或放到任何網頁空間就能玩
-- 目前版本：v0.16（成就系統、CI 平行化、能源區加溫、普通難度少針對真人）
+- 目前版本：v0.17（新增 3 格交易小遊戲：低買高賣、漲跌猜猜看、需要還是想要，取代 3 格新聞；成就 21 個）
+- v0.16：成就系統、CI 平行化、能源區加溫、普通難度少針對真人
 - v0.15：關卡過關率模擬與門檻調整、難度驗證與積極難度強化
 - v0.14：卡片稀有度、防火牆擋 2 次、關卡 20 關、題庫分工、單一公司新聞
 - v0.13：後手補償、新聞 60 則、命運 30 種、Robo 財經快問加成
@@ -39,6 +40,7 @@ src/market/             ★ 股市：持股、董事長、融資（economy）、
 src/turn/               ★ 回合流程：擲骰移動、落點處理、破產、擲骰動作、回合結束、收盤結算、遊戲結束
 src/characters/         ★ 角色模型與玩家資訊列、角色能力、角色選擇畫面
 src/ui/                 ★ 彈窗、事件紀錄、畫質設定
+src/minigame/           ★ 交易小遊戲（低買高賣、漲跌猜猜看、需要還是想要），真人實際操作、電腦依難度模擬成績
 src/quiz/               ★ 知識挑戰（分難度抽題、獎金＋金融卡）與財經快問（答對／答錯有機會影響現金）
 src/npc/                ★ 五位 NPC：模型、登場與離場、相遇效果、玩家閒聊
 src/scene/              ★ 3D 場景：渲染器與燈光、地面與格子、建築、地標、金融樂園、行人與遊船、骰子與浮動文字
@@ -153,6 +155,7 @@ legacy/                 重構前的單檔版本（對照用）
 | `quiz.json` | 知識挑戰題庫（178 題，專注市場知識：股票、衍生品、財報、台股制度、總經、風險、基金 ETF、債券、技術分析、加密） | 加一筆 `{ level: 1~3, topic, q, options: [正確, 錯1, 錯2, 錯3], explain }`，選項會自動打亂 |
 | `achievements.json` | 成就（20 個） | `{ id, icon, name, desc, need? }`；id 不要改（之後對應 Steam 成就），need 是累計型的目標次數；觸發條件寫在 `src/game/29-achievements.ts` 和各模組的 `achUnlock`／`achAdd` |
 | `fate.json` | 命運事件（30 種） | 加一筆 `{ text, cash }`（固定金額）、`{ text, pct, min, max }`（現金比例）、`{ text, shares, ind? }`（送股）或 `{ text, card: true }`（抽金融卡）；小莉只會抽到不扣錢的事件 |
+| `minigames.json` | 小遊戲題材：`budget`（需要還是想要的開銷，need=true 是需要）、`clues`（漲跌猜猜看的消息，up=true 是利多） | 加一筆 `{ t, need }` 或 `{ t, up }` |
 | `finq.json` | 財經快問題庫（44 題，專注生活理財：預算、儲蓄、信用卡、貸款、保險、防詐、租屋、網購、退休） | 加一筆 `{ topic, q, options: [正確, 錯1, 錯2, 錯3], explain, good, bad }`；good／bad 是答對賺錢、答錯賠錢時的情境（後面會自動接「賺到／賠掉 $金額」） |
 | `news.json` | 收盤與突發新聞（90 則，其中 30 則只影響單一公司） | `{ title, effect: { semi: 0.05, all: -0.01 }, co: { "芯星球": 0.08 } }`；effect 是產業／大盤，co 是單一公司（用公司名稱，可省略）；產業代號見 `industries.json` |
 | `companies.json` | 33 家公司 | 改名稱、產業、開局股價、建築外觀（第 N 筆對應地圖上的 `cN` 格；新增公司要同時在 `src/board/layout.ts` 的 RING 放一格，`npm run check:data` 會檢查） |
@@ -178,6 +181,7 @@ python3 tests/market_ui_test.py             # 行情與落點：買股、賣股�
 python3 tests/quiz_npc_ui_test.py           # 知識挑戰答對／答錯、NPC 登場、財氣哥與多頭哥效果
 python3 tests/building_worth_test.py        # 建築算進淨值：蓋房子淨值不變、隨股價浮動、換董事長跟著換人
 python3 tests/achievements_test.py          # 成就：成就頁、各種觸發條件、累計進度、重新整理後保留
+python3 tests/minigame_test.py              # 交易小遊戲：3 款用真的介面玩一遍、計分公式、電腦成績範圍
 python3 tests/depth_test.py                 # 卡片稀有度與抽卡機率、防火牆擋 2 次、單一公司新聞
 python3 tests/campaign_test.py              # 關卡模式：20 關逐一開局、新目標類型判定
 python3 tests/rules_misc_test.py            # 開局後手補償與金小姐加成、嗶嗶經過起點補給、舊存檔格子對應

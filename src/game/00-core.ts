@@ -27,6 +27,7 @@ import * as CardsModule from '/src/cards/index.ts';
 import * as AiModule from '/src/ai/index.ts';
 import * as QuizModule from '/src/quiz/index.ts';
 import * as NpcModule from '/src/npc/index.ts';
+import * as MinigameModule from '/src/minigame/index.ts';
 import { bindGame } from '/src/core/game.ts';
 // 已搬成獨立模組的程式：取出成共用名稱，其餘片段照舊使用（會被其他片段包裝的函式用 let）
 const { flags, spinners, blinkers, windows, building, CAPS, _cv1, _cv2, capSp, capApply, capRestore, sign, STRIPE, stripeTex, MALLTEX, GLASSTEX, signTexCache, textPlate, pad, shopModel, mallModel, towerModel, modelFor, flagOf, bldOf, placeBuilding, tree, lamp, WINTEX, HC, RC, house, clouds, birds, renderer, scene, camera, controls, sun, fill, M, add, BLOBTEX, blob, canvasTex, BRICK, seed, rnd, matKey, mergeLocal, shadeAll, face, die, UP, pops, coinGeo, coinMat, coinsArr, coinN, setCoinN, coins, OFFSET, HX, HZ, road, ripple, water, islet, isA, isB, ISW, ISD, rr, tileTex, tileMeshes, compTex, stone, stoneSide, TOPY, landSpin, LM, LM_NAME, INDEX_BASE, indexHist, boardCv, boardTex, drawBoard, IY, FacilityTag, Facilities, clickables, fac, onIsland, tagSprite, makeClickable, plateTex, stall, bull, bear, pedestal, bench, flowers, civicAnim, civicObjs, facadeTex, winRow, car, siren, policeModel, hospitalModel, jailModel, WalkerModel, DogModel, Walker, walkers, WK, walkerModel, dogModel, walkPos, walkersTick, centerTick, boat, boatParts } = SceneModule;
@@ -50,6 +51,7 @@ const { AIP, aip, aiPre, TAUNT, taunt, atkScore, aiAttack, tileScore, bestDice, 
 const { FINQ, FQ_GOOD_P, FQ_BAD_P, FQ_MIN, FQ_MAX, FQB, ROBO_FQ, nextFinq, finqBagSnap, finqBagRestore, finqOutcome, finq, QuizLevel, Question, QUIZ, ROBO_QUIZ, quizBonus, QLV, QB, pickLevel, nextQuiz, QuizBagSave, quizBagSnap, quizBagRestore, quiz } = QuizModule;
 const { PL_LINES, plTalkAt, plTalk, NPC_DEF, NPC_LIFE, npcs, spawnNPC, removeNPC, renderNpcBar, npcHop, npcTick, makeNPC, drawNpcLabel, npcPos } = NpcModule;
 let npcMeet = NpcModule.npcMeet;
+const { MgKey, MG, MG_RANGE, nextMg, setNextMg, tradePath, tradePay, updownPay, budgetPay, aiMgPay, miniGame } = MinigameModule;
 // </modules>
 
 const $ = id => document.getElementById(id);

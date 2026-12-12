@@ -11,7 +11,7 @@ W, H = (int(re.search(k + r' = (\d+)', lay).group(1)) for k in ('W', 'H'))
 FORK = (W - 1) // 2; JOIN = W + H - 2 + (W - 1 - FORK)
 comp = json.load(open(os.path.join(root, 'src/data/companies.json')))
 IND = {'semi': '半導體', 'fin': '金融', 'energy': '能源', 'net': '網路'}
-TN = {'start': '起點', 'news': '新聞', 'fate': '命運', 'tax': '稅務局', 'fsc': '銀管會', 'park': '休市', 'quiz': '知識', 'fq': '財經快問', 'card': '金融卡', 'spcard': '特殊卡', 'police': '警察局', 'hospital': '醫院', 'jail': '監獄'}
+TN = {'start': '起點', 'news': '新聞', 'fate': '命運', 'tax': '稅務局', 'fsc': '銀管會', 'park': '休市', 'quiz': '知識', 'fq': '財經快問', 'mg': '小遊戲', 'card': '金融卡', 'spcard': '特殊卡', 'police': '警察局', 'hospital': '醫院', 'jail': '監獄'}
 tiles = RING + SHORT
 land = defaultdict(int); toll = defaultdict(float); fork = defaultdict(int)
 for r in rows:

@@ -1,4 +1,4 @@
-// 地圖格局：21×18 棋盤，外環 74 格（33 個公司格、8 個財經快問）＋中間木橋捷徑 16 格＝90 格
+// 地圖格局：21×18 棋盤，外環 74 格（33 個公司格、8 個財經快問、2 個小遊戲）＋中間木橋捷徑 16 格（含 1 個小遊戲）＝90 格
 import * as THREE from 'three';
 import type { Tile } from '../core/types';
 
@@ -12,8 +12,8 @@ export const W = 21,
 export const RING: string[] = [
   'start','c0','c5','quiz','c2','c30','c20','c3','fate','fq','news','c4','c21','fq','spcard','c22','quiz','tax','c1','c6','jail',
   'c7','news','c8','quiz','c23','card','fq','fsc','c9','fate','c24','quiz','spcard','fq','c10','park','hospital',
-  'c11','c16','card','c12','fq','card','c13','fate','c26','news','c14','c32','c15','quiz','c27','fq','c31','c25','news','police',
-  'c17','fate','c28','quiz','news','fq','c18','spcard','card','c29','news','fate','fq','c19','card','spcard'];
+  'c11','c16','card','c12','fq','card','c13','fate','c26','news','c14','c32','c15','quiz','c27','fq','c31','c25','mg','police',
+  'c17','fate','c28','quiz','news','fq','c18','spcard','card','c29','mg','fate','fq','c19','card','spcard'];
 
 /** 中間木橋捷徑 16 格（長度必須是 H − 2） */
 export const SHORT: string[] = [
@@ -27,7 +27,7 @@ export const SHORT: string[] = [
   'card',
   'fate',
   'quiz',
-  'news',
+  'mg',
   'fq',
   'card',
   'spcard',
@@ -84,6 +84,7 @@ export const TCOL: Record<string, string> = {
   park: '#7fd6ff',
   quiz: '#19c3a6',
   fq: '#e03e6b',
+  mg: '#7c3aed',
   card: '#5b7cfa',
   spcard: '#3a3f58',
   police: '#2f6fe4',
@@ -100,6 +101,7 @@ export const TNAME: Record<string, string> = {
   park: '休市',
   quiz: '知識挑戰',
   fq: '財經快問',
+  mg: '小遊戲',
   card: '金融卡',
   spcard: '特殊卡',
   police: '警察局',

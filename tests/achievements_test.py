@@ -26,7 +26,7 @@ def main():
             pg.evaluate("document.getElementById('tAch').click()"); pg.wait_for_timeout(600)
             txt = pg.evaluate("document.querySelector('#modal .mbd')?.innerText || ''")
             n = pg.evaluate(f"{T}.ACH.length")
-            C[f'標題畫面成就頁：列出 {n} 個成就，已解鎖 0 個'] = n == 20 and '已解鎖 0 / 20' in txt and pg.evaluate("document.querySelectorAll('#modal .ach').length") == 20
+            C[f'標題畫面成就頁：列出 {n} 個成就，已解鎖 0 個'] = n >= 20 and f'已解鎖 0 / {n}' in txt and pg.evaluate("document.querySelectorAll('#modal .ach').length") == n
             pg.evaluate("document.querySelector('#modal .mbtns button').click()"); pg.wait_for_timeout(400)
             # 標題畫面的展示局不會記成就
             pg.wait_for_timeout(1500)

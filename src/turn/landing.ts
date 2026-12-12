@@ -4,6 +4,7 @@ import { hud, where } from '../characters/model';
 import { TNAME, tiles } from '../board/layout';
 import { quiz } from '../quiz/quiz';
 import { finq } from '../quiz/finq';
+import { miniGame } from '../minigame/minigame';
 import { G } from '../core/game';
 import { PL } from '../core/state';
 import { abOf, luckyDraw } from '../characters/abilities';
@@ -128,6 +129,7 @@ export async function landOn(i: PlayerIndex, head: THREE.Vector3): Promise<void>
     }
   } else if (t === 'quiz') await quiz(i, head);
   else if (t === 'fq') await finq(i, head);
+  else if (t === 'mg') await miniGame(i, head);
   else if (t === 'spcard') {
     luckyDraw(i, 'atk', head);
     const k = drawCard(i, 'atk');

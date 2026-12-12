@@ -25,6 +25,7 @@ const PLACES = [
   ['fq', '財經快問', `回答一題生活理財題。答對有 ${FQ_GOOD_P * 100}% 機會賺 $${FQ_MIN}～$${FQ_MAX}，答錯有 ${FQ_BAD_P * 100}% 機會賠 $${FQ_MIN}～$${FQ_MAX}；沒有金融卡獎勵。`],
   ['fate', '命運', `${FATE.length} 種隨機事件：領獎金、被收費、送股票、抽金融卡都有可能。小莉只會遇到好事。`],
   ['news', '新聞', `立刻發生一則突發新聞（共 ${NEWS.length} 則），依產業影響股價。每天收盤也會有一則。`],
+  ['mg', '小遊戲', `玩一款交易小遊戲（${Object.values(MG).map(g => g.icon + g.name).join('、')}），依表現拿獎金，表現差可能小賠。`],
   ['fsc', '銀管會', '下一回合不能交易、不能用卡。'],
   ['tax', '稅務局', '繳現金的 8%（至少 $200），退稅單可以抵掉。'] ];
 const codexCard = k => `<div class="cx"><div class="cxc${CARD[k].atk ? ' atk' : ''}${CARD[k].passive ? ' pas' : ''}${rcls(k)}" style="${cardBg(k)}">${cardSvg(k)}<span>${CARD[k].name}</span></div><div class="cxd"><b style="color:${CARD[k].col}">${CARD[k].name}</b><em style="background:${RARITY[CARD[k].rarity || 'C'].col};color:#fff">${RARITY[CARD[k].rarity || 'C'].name} ${(cardOdds(k) * 100).toFixed(1)}%</em>${CARD[k].passive ? '<em>被動</em>' : ''}${PL[0].cards.includes(k) ? '<em class="own">手上有</em>' : ''}<br>${CARD[k].desc}</div></div>`;

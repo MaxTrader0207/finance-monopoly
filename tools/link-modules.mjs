@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 const ROOT = new URL('..', import.meta.url).pathname;
-const MOD_DIRS = ['core', 'board', 'market', 'turn', 'cards', 'ai', 'characters', 'ui', 'quiz', 'npc', 'scene'];
+const MOD_DIRS = ['core', 'board', 'market', 'turn', 'cards', 'ai', 'characters', 'ui', 'quiz', 'npc', 'scene', 'minigame'];
 // 載入時會執行程式的模組（依原本順序）：前面的模組不能直接 import 後面的，改經由 G
 const ORDER = JSON.parse(fs.readFileSync(ROOT + 'tools/load-order.json', 'utf8'));
 const later = (from, to) => ORDER.includes(from) && ORDER.includes(to) && ORDER.indexOf(to) > ORDER.indexOf(from);
