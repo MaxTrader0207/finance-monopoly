@@ -110,7 +110,7 @@
   },
   {
     "goal": "final",
-    "name": "金融大富翁",
+    "name": "金融大玩家",
     "cid": null,
     "days": 20,
     "ai": "hard",
@@ -233,7 +233,7 @@
   },
   {
     "goal": "final",
-    "name": "傳奇大富翁",
+    "name": "傳奇大玩家",
     "cid": null,
     "days": 24,
     "ai": "hard",

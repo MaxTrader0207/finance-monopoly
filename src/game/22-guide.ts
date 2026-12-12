@@ -103,7 +103,7 @@ const TOUR = [
   { tag: 'ui basic', sel: '#go', t: '擲骰子', d: '準備好就按這裡！角色會自動前進，停下來的格子會觸發事件。' },
   { tag: 'ui', sel: '#me', t: '你的角色', d: '這是你。點頭像也能打開資產面板。' },
   { tag: 'ui basic', sel: '#bar', t: '資訊列', d: '左邊「自動」可以讓電腦幫你玩，♪ 可以換音樂；右邊是你的現金、定存和股票市值。' },
-  { tag: 'ui basic card npc win', sel: null, t: '準備好了！', d: '隨時可以從選單的「指引」重新打開新手指引。祝你成為金融大富翁！' } ];
+  { tag: 'ui basic card npc win', sel: null, t: '準備好了！', d: '隨時可以從選單的「指引」重新打開新手指引。祝你成為金融大玩家！' } ];
 let tourOn = false;
 function startTour(tag = 'all') {
   const steps = TOUR.filter(s => tag === 'all' || s.tag.split(' ').includes(tag)); if (!steps.length) return;

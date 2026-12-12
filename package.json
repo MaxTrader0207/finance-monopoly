@@ -1,9 +1,9 @@
 {
   "name": "finance-monopoly",
   "private": true,
-  "version": "0.16.0",
+  "version": "0.16.1",
   "type": "module",
-  "description": "金融大富翁（暫定）— Wei Studio",
+  "description": "金融大玩家 — Wei Studio",
   "scripts": {
     "dev": "vite",
     "build": "npm run check:data && vite build",

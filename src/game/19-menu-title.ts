@@ -82,7 +82,7 @@ async function startGame(load) {
   controls.autoRotate = false; setOverview(false);
   if (load) applySave(load);
   follow = chars[0]; hud(0); readyHuman();
-  if (!load && !LS.get('fm_tut')) { const v = await ask('歡迎來到金融大富翁！', '<p>第一次玩嗎？可以先看 1 分鐘的介面導覽，或打開完整的新手指引。</p><p class="cxnote">之後隨時可以從右上選單的「指引」重新打開。</p>', [{ label: '🧭 開始介面導覽', value: 'tour', cls: 'pri' }, { label: '🔰 看新手指引', value: 'guide' }, { label: '我會玩，跳過', value: 0 }], { hd: 'c' });
+  if (!load && !LS.get('fm_tut')) { const v = await ask('歡迎來到金融大玩家！', '<p>第一次玩嗎？可以先看 1 分鐘的介面導覽，或打開完整的新手指引。</p><p class="cxnote">之後隨時可以從右上選單的「指引」重新打開。</p>', [{ label: '🧭 開始介面導覽', value: 'tour', cls: 'pri' }, { label: '🔰 看新手指引', value: 'guide' }, { label: '我會玩，跳過', value: 0 }], { hd: 'c' });
     LS.set('fm_tut', 1); if (v === 'guide') await openGuide(); if (v === 'tour') startGame.tourNext = true; }
   if (!load) await ask('本局破關條件', goalBody() + '<p class="cxnote">畫面上方的目標列會一直顯示進度，點它可以看所有人的進度。</p>', [{ label: '開始！', value: 1, cls: 'pri' }], { hd: 'c' });
   if (LS.get('fm_tut') === 1 && startGame.tourNext) { startGame.tourNext = false; setTimeout(() => startTour('all'), 400); }
