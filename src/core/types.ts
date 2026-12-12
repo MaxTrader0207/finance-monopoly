@@ -51,6 +51,10 @@ export interface Player {
   tollIn: number;
   /** 用特殊卡讓對手累計少掉的淨值 */
   dmg: number;
+  /** 小遊戲累計輸贏 */
+  mgPay: number;
+  /** 這局在哪幾款小遊戲賺到錢 */
+  mgKinds: string[];
   guard: boolean;
   margin: boolean;
   double: boolean;

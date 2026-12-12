@@ -51,7 +51,7 @@ const { AIP, aip, aiPre, TAUNT, taunt, atkScore, aiAttack, tileScore, bestDice, 
 const { FINQ, FQ_GOOD_P, FQ_BAD_P, FQ_MIN, FQ_MAX, FQB, ROBO_FQ, nextFinq, finqBagSnap, finqBagRestore, finqOutcome, finq, QuizLevel, Question, QUIZ, ROBO_QUIZ, quizBonus, QLV, QB, pickLevel, nextQuiz, QuizBagSave, quizBagSnap, quizBagRestore, quiz } = QuizModule;
 const { PL_LINES, plTalkAt, plTalk, NPC_DEF, NPC_LIFE, npcs, spawnNPC, removeNPC, renderNpcBar, npcHop, npcTick, makeNPC, drawNpcLabel, npcPos } = NpcModule;
 let npcMeet = NpcModule.npcMeet;
-const { MgKey, MG, MG_RANGE, nextMg, setNextMg, tradePath, tradePay, updownPay, budgetPay, aiMgPay, miniGame } = MinigameModule;
+const { MgKey, MG, MG_RANGE, nextMg, setNextMg, tradePath, tradePay, updownPay, budgetPay, compoundPay, scamPay, CompOpt, compVal, compText, compPair, aiMgPay, miniGame } = MinigameModule;
 // </modules>
 
 const $ = id => document.getElementById(id);

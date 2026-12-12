@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""關卡模式測試：20 關逐一開局，確認角色、天數、難度、目標列與進度判定都正常；新目標類型的判定用假資料驗證。
+"""關卡模式測試：所有關卡逐一開局，確認角色、天數、難度、目標列與進度判定都正常；新目標類型的判定用假資料驗證。
 用法：python3 tests/campaign_test.py [--url 網址]（預設測 dist/index.html）"""
 import argparse, os, subprocess, sys, time, json
 from playwright.sync_api import sync_playwright
@@ -19,7 +19,7 @@ def main():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
     LV = json.load(open(os.path.join(root, 'src/data/campaign.json')))
     C, errs = {}, []
-    NEWG = ('fq', 'anyq', 'tour', 'cash', 'tollin', 'monopoly', 'damage')
+    NEWG = ('fq', 'anyq', 'tour', 'cash', 'tollin', 'monopoly', 'damage', 'mgpay', 'mgkinds')
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
@@ -44,7 +44,7 @@ def main():
                 okk = bool(r) and r['idx'] == k and r['name'] == L['name'] and (L['cid'] is None or r['cid'] == L['cid']) and L['name'] in r['goal'] and isinstance(r['val'], (int, float))
                 if L['goal'] == 'comeback': okk = okk and r['cash'] <= 9000 - L.get('need', 3000) + 900   # 開局有扣錢
                 if not okk: bad.append((k + 1, L['name'], r))
-            C['20 關都能開局，角色、目標列、進度判定正常'] = not bad
+            C[f'{len(LV)} 關都能開局，角色、目標列、進度判定正常'] = not bad
             for x in bad[:5]: print('  ', x)
             # 新目標類型的判定（直接改計數器驗證）
             chk = {}
@@ -57,11 +57,33 @@ def main():
                     else: break
                 v = pg.evaluate("""(() => { const T = window.__t, L = T.CAMP.lv, p = T.PL[0];
                   const before = L.val();
-                  if (L.goal === 'fq') p.fqok = L.target; if (L.goal === 'anyq') { p.qok = L.target - 1; p.fqok = 1; } if (L.goal === 'damage') p.dmg = L.target; if (L.goal === 'tour') p.tours = L.target; if (L.goal === 'cash') p.cash = L.target; if (L.goal === 'tollin') p.tollIn = L.target;
+                  if (L.goal === 'fq') p.fqok = L.target; if (L.goal === 'anyq') { p.qok = L.target - 1; p.fqok = 1; } if (L.goal === 'damage') p.dmg = L.target; if (L.goal === 'tour') p.tours = L.target; if (L.goal === 'cash') p.cash = L.target; if (L.goal === 'tollin') p.tollIn = L.target; if (L.goal === 'mgpay') p.mgPay = L.target; if (L.goal === 'mgkinds') p.mgKinds = Object.keys(T.MG).slice(0, L.target);
                   if (L.goal === 'monopoly') { const ids = T.COMP.map((c, id) => id).filter(id => T.COMP[id][1] === (L.ind || 'semi')).slice(0, L.target); ids.forEach(id => T.chairOf[id] = 0); }
                   return { before, after: L.val(), target: L.target }; })()""")
                 chk[L['name']] = v['before'] < v['target'] <= v['after']
-            C['新目標（答題合計、巡禮、現金、收服務費、產業霸主、特殊卡傷害）判定正確：' + '、'.join(k for k, v in chk.items() if v)] = all(chk.values()) and len(chk) == sum(1 for L in LV if L['goal'] in NEWG)
+            C['新目標（答題合計、巡禮、現金、收服務費、產業霸主、特殊卡傷害、小遊戲）判定正確：' + '、'.join(k for k, v in chk.items() if v)] = all(chk.values()) and len(chk) == sum(1 for L in LV if L['goal'] in NEWG)
+            # 舊版 20 關的進度：第 13 關以後往後挪（中間插入兩個小遊戲關卡）
+            mg = pg.evaluate("(() => { localStorage.setItem('fm_camp', JSON.stringify({ 0: 3, 11: 2, 12: 2, 16: 1, 17: 3, 19: 1 })); const sv = window.__t.campSave(); return JSON.stringify(sv); })()")
+            import json as _j
+            C[f'舊進度轉換成新關卡編號：{mg}'] = _j.loads(mg) == {'_v': 2, '0': 3, '11': 2, '13': 2, '17': 1, '19': 3, '21': 1}
+            # 交易特訓：小遊戲關卡在第 3 天收盤後跳出小遊戲
+            k13 = next(k for k, L in enumerate(LV) if L.get('mgEvery'))
+            pg.evaluate(f"localStorage.setItem('fm_campnext', '{k13}')"); pg.reload(); pg.wait_for_function("!!window.__t", timeout=90000); pg.wait_for_timeout(2500)
+            for _ in range(6):
+                if pg.evaluate("!document.getElementById('modal').hidden"): pg.evaluate(CLOSE); pg.wait_for_timeout(700)
+                else: break
+            pg.evaluate("(() => { const T = window.__t; T.setNextMg('budget'); window.__demo.state; })()")
+            hd = ''
+            for d in range(4):
+                pg.evaluate("window.__t.closeDay().then(() => window.__cdDone = 1); window.__cdDone = 0")
+                for _ in range(40):
+                    pg.wait_for_timeout(300); hd = pg.evaluate("document.getElementById('modal').hidden ? '' : document.querySelector('#modal .mhd').innerText")
+                    if '交易特訓' in hd: break
+                    if hd: pg.evaluate(CLOSE)
+                    elif pg.evaluate("window.__cdDone"): break
+                if '交易特訓' in hd: break
+            day = pg.evaluate("window.__demo.state().day")
+            C[f'交易特訓：第 {LV[k13]["name"]} 關在第 {day} 天收盤後跳出「{hd}」'] = '交易特訓' in hd and day % LV[k13]['mgEvery'] == 0
             C['沒有頁面錯誤'] = not errs
             b.close()
     finally:

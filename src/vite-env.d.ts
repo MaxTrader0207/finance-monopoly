@@ -13,6 +13,8 @@ interface Window {
   __routePref?: string;
   /** 關卡模擬：1 號位不買股票（存現金的關卡） */
   __noBuy?: boolean;
+  /** 模擬：1 號位玩小遊戲的實力（0～1，模仿真人） */
+  __mgSkill?: number;
   __ST?: { toll: number; busts?: { cid: number; why?: string; day: number }[]; [k: string]: any };
   /** 測試用：強制動畫速度 */
   __forceSpd?: number;

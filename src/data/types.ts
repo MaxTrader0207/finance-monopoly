@@ -83,6 +83,7 @@ export interface AchItem {
 export interface MinigameData {
   budget: { t: string; need: boolean }[];
   clues: { t: string; up: boolean }[];
+  scam: { t: string; scam: boolean }[];
 }
 export type AbilityKey = 'salary' | 'divi' | 'trade' | 'lucky' | 'alien' | 'rich' | 'landlord' | 'robot';
 /** 角色：ab 為能力代號（規則寫在程式）；roll 為專屬擲骰動作編號 */
@@ -115,7 +116,7 @@ export interface Npc {
 }
 export type GoalKey =
   | 'networth' | 'quiz' | 'chairs' | 'skyscraper' | 'stockvalue' | 'diversify' | 'futures' | 'comeback' | 'invasion' | 'final'
-  | 'fq' | 'tour' | 'monopoly' | 'cash' | 'tollin' | 'anyq' | 'damage';
+  | 'fq' | 'tour' | 'monopoly' | 'cash' | 'tollin' | 'anyq' | 'damage' | 'mgpay' | 'mgkinds';
 /** 關卡：goal 為判定方式代號（判定函式在 src/game/26-campaign.ts 的 CAMP_GOALS）；cid 為指定角色（null＝自選） */
 export interface CampaignLevel {
   goal: GoalKey;
@@ -130,6 +131,8 @@ export interface CampaignLevel {
   money?: boolean;
   end?: boolean;
   tip: string;
+  /** 交易特訓：每幾天收盤後真人玩一場小遊戲 */
+  mgEvery?: number;
   /** final：淨值門檻（預設 12000）；comeback：開局扣掉的現金（預設 3000） */
   need?: number;
   /** monopoly：限定產業（不填＝任一產業） */

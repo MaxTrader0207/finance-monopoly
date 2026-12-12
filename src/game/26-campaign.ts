@@ -1,6 +1,7 @@
 // @ts-nocheck — 遊戲主程式片段：建置時依檔名順序串接成同一個模組（見 vite.config.ts），變數彼此共用。
 /* ===== 獨立模組 4-4：單人關卡模式 =====
-   20 個關卡（資料在 data/campaign.json），各有固定角色、天數、難度、目標與教學重點；進度存在 fm_camp */
+   22 個關卡（資料在 data/campaign.json），各有固定角色、天數、難度、目標與教學重點；進度存在 fm_camp
+   v0.18 在第 13、19 關插入兩個小遊戲關卡，舊進度用 campMapOld 換成新編號 */
 const chairsOf = i => COMP.filter((_, id) => chairOf[id] === i).length;
 // 每種關卡目標的判定方式（關卡文字與數值在 data/campaign.json，用 goal 代號對應）
 const CAMP_GOALS = {
@@ -20,6 +21,8 @@ const CAMP_GOALS = {
   tour: { val: () => PL[0].tours || 0 },
   cash: { val: () => PL[0].cash },
   tollin: { val: () => PL[0].tollIn || 0 },
+  mgpay: { val: () => PL[0].mgPay || 0, prog: L => `小遊戲累計 ${(PL[0].mgPay || 0) < 0 ? '-' : ''}$${fmt(Math.abs(PL[0].mgPay || 0))} / $${fmt(L.target)}` },
+  mgkinds: { val: () => (PL[0].mgKinds || []).length, prog: L => `已賺錢 ${(PL[0].mgKinds || []).length} / ${L.target} 款：${(PL[0].mgKinds || []).map(k => MG[k].icon).join('') || '還沒有'}` },
   monopoly: { val: L => Math.max(...Object.keys(IND).filter(k => !L.ind || k === L.ind).map(k => COMP.filter((c, id) => c[1] === k && chairOf[id] === 0).length)),
     prog: L => `${L.ind ? IND[L.ind][1] : '同一產業'}董事長 ${CAMP_GOALS.monopoly.val(L)} / ${L.target} 家` },
   final: { val: L => { const r = PL.map((_, k) => k).filter(k => !PL[k].out).sort((a, b) => worth(b) - worth(a)).indexOf(0); return r >= 0 && r < (L.rank || 1) && worth(0) >= (L.need || 12000) ? 1 : 0; }, prog: () => `淨值 $${fmt(worth(0))}` }
@@ -27,7 +30,11 @@ const CAMP_GOALS = {
 // 判定函式都接收關卡本身（L），可以讀 need／ind 等參數
 const CAMP_LV = CAMPAIGN.map(L => { const G0 = CAMP_GOALS[L.goal], o = { ...L }; o.val = () => G0.val(o); if (G0.prog) o.prog = () => G0.prog(o); if (G0.setup) o.setup = () => G0.setup(o); return o; });
 const CAMP = { lv: null, idx: -1 };
-const campSave = () => LS.get('fm_camp') || {};
+// 舊版（20 關）的關卡編號 → 新編號：第 13、19 關是新插入的小遊戲關卡
+const campMapOld = k => k < 12 ? k : k <= 16 ? k + 1 : k + 2;
+const campSave = () => { const sv = LS.get('fm_camp') || {};
+  if (sv._v !== 2) { const nv = { _v: 2 }; Object.keys(sv).forEach(k => { if (k !== '_v') nv[campMapOld(+k)] = sv[k]; }); LS.set('fm_camp', nv); return nv; }
+  return sv; };
 const campStars = k => campSave()[k] || 0;
 const campOpen = k => k === 0 || campStars(k - 1) > 0;
 function campProgText(L) { if (L.prog) return L.prog(); const v = L.val(); return L.money ? `$${fmt(Math.round(v))} / $${fmt(L.target)}` : L.target > 100 ? `$${fmt(Math.round(v))} / $${fmt(L.target)}` : `${Math.round(v)} / ${L.target} ${L.unit || ''}`; }
@@ -46,6 +53,9 @@ async function campSetup() {
   CFG.mode = 'wealth'; CFG.ai = L.ai; const rest = ROSTER.map((_, k) => k).filter(k => k !== cid).sort(() => Math.random() - 0.5).slice(0, 3);
   setCast([cid, ...rest]); dealStart(); if (L.setup) L.setup();
 }
+// 交易特訓：關卡設定 mgEvery 時，每幾天收盤後 1 號位玩一場小遊戲
+{ const _cd2 = closeDay; closeDay = async () => { await _cd2(); const L = CAMP.lv;
+    if (L && L.mgEvery && !PL[0].out && day % L.mgEvery === 0) { const c = chars[0].position.clone(); c.y += 2; await miniGame(0, c, '交易特訓'); renderGoal(); hud(0); } }; }
 // 記錄 1 號位用特殊卡讓對手少掉的淨值（關卡「外星入侵」類目標用）
 { const _uc2 = useCard; useCard = async (i, n, tgt) => { const k = PL[i].cards[n], t0 = i === 0 && tgt != null && k && CARD[k].atk ? worth(tgt) : null;
     await _uc2(i, n, tgt); if (t0 != null) PL[0].dmg = (PL[0].dmg || 0) + Math.max(0, t0 - worth(tgt)); }; }
@@ -65,8 +75,8 @@ async function campSetup() {
     const v = await ask(win ? `🎉 第 ${k + 1} 關過關！` : `第 ${k + 1} 關挑戰失敗`, `<p class="qq">${win ? '<span class="bigstar">' + '★'.repeat(st) + '<u>' + '★'.repeat(3 - st) + '</u></span>' : (kind === 'bust' ? '💥 你破產了……' : '⏰ 時間到，沒有達成目標。')}</p><p>目標：${L.goalText}　結果：${campProgText(L)}</p><p>天數：${Math.min(day, MAXDAY)} / ${MAXDAY}　淨值：$${fmt(Math.max(0, worth(0)))}</p>${win && k === CAMP_LV.length - 1 ? '<p class="qq">🏆 恭喜你通過全部關卡，成為真正的金融大玩家！</p>' : ''}`, btns, { hd: win ? 'c' : '' });
     if (v === 'next') LS.set('fm_campnext', k + 1); else if (v === 'retry') LS.set('fm_campnext', k); else if (v === 'menu') LS.set('fm_campmenu', 1);
     location.reload(); }; }
-{ const _gs = gameSnap; gameSnap = () => Object.assign(_gs(), { camp: CAMP.lv ? CAMP.idx : null }); }
-{ const _as = applySave; applySave = d => { if (d.camp != null && CAMP_LV[d.camp]) { CAMP.idx = d.camp; CAMP.lv = CAMP_LV[d.camp]; MAXDAY = CAMP.lv.days; } _as(d); }; }
+{ const _gs = gameSnap; gameSnap = () => Object.assign(_gs(), { camp: CAMP.lv ? CAMP.idx : null, campV: 2 }); }
+{ const _as = applySave; applySave = d => { if (d.camp != null && d.campV !== 2) d.camp = campMapOld(d.camp); if (d.camp != null && CAMP_LV[d.camp]) { CAMP.idx = d.camp; CAMP.lv = CAMP_LV[d.camp]; MAXDAY = CAMP.lv.days; } _as(d); }; }
 
 // 模擬模式的「目標導向玩家」：1 號位由電腦操作時，每回合結束前依關卡目標多做一點事（模仿想過關的真人）
 function goalBot(L) { const p = PL[0], spare = () => p.cash - 900;
@@ -92,7 +102,7 @@ if (SIM) { const _et3 = endTurn; endTurn = async i => { if (i === 0 && CAMP.lv &
 if (SIM) window.__simCamp = (k, cid, p0ai, bot = true) => new Promise(res => { window.__simDone = res; window.__p0ai = p0ai || 'normal';
   const L = CAMP_LV[k]; window.__goalBot = bot;
   // 目標導向：答題關走木橋（題目格多）、巡禮關走外環；要讓對手破產的關卡用積極難度出手
-  window.__routePref = bot ? ({ quiz: 'short', fq: 'short', anyq: 'short', tour: 'ring' })[L.goal] : undefined; if (bot && (L.goal === 'invasion' || L.goal === 'damage')) window.__p0ai = 'hard'; window.__noBuy = bot && L.goal === 'cash'; CAMP.idx = k; CAMP.lv = L; CFG.mode = 'wealth'; CFG.ai = L.ai; MAXDAY = L.days;
+  window.__routePref = bot ? ({ quiz: 'short', fq: 'short', anyq: 'short', tour: 'ring' })[L.goal] : undefined; if (bot && (L.goal === 'invasion' || L.goal === 'damage')) window.__p0ai = 'hard'; window.__noBuy = bot && L.goal === 'cash'; window.__mgSkill = bot && L.mgEvery ? 0.75 : undefined; CAMP.idx = k; CAMP.lv = L; CFG.mode = 'wealth'; CFG.ai = L.ai; MAXDAY = L.days;
   started = true; document.body.classList.remove('intitle'); $('title').hidden = true;
   const c0 = L.cid ?? cid ?? 0, rest = ROSTER.map((_, j) => j).filter(j => j !== c0).sort(() => Math.random() - 0.5).slice(0, 3);
   setCast([c0, ...rest]); dealStart(); if (L.setup) L.setup();

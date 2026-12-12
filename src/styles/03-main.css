@@ -130,6 +130,7 @@ body.intitle #goal{display:none}
 .timer{height:9px;background:#eadfcd;border-radius:9px;overflow:hidden;margin:4px 0 10px}
 .timer i{display:block;height:100%;background:linear-gradient(90deg,#3ddc84,#ffc52e,#e5484d);transform-origin:left}
 .qq{font-size:17px;font-weight:900;color:#3a2412;line-height:1.45}
+.mgcmp p{background:#fffaf0;border:2px solid #f0d9b5;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.5}
 .exp{background:#fff;border-radius:12px;padding:8px 12px;margin-top:8px;border:2px dashed #e6d2ad;font-size:13.5px}
 .bigcard{width:120px;height:160px;margin:4px auto 10px;border-radius:14px;border:4px solid #fff;box-shadow:0 6px 14px #0003;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font-weight:900;font-size:16px;text-shadow:0 1px 2px #0005}
 .bigcard svg{width:56px;height:56px}
