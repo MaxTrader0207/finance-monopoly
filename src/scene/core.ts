@@ -104,6 +104,42 @@ export function fitShadow(box: THREE.Box3, pad = 0.6): void {
 }
 scene.add(sun.target);
 
+/* 陰影跟著鏡頭走：只在鏡頭看得到的範圍畫陰影，陰影貼圖的每個像素變小（約細 2 倍），鏡頭移動時邊緣不再鋸齒閃動。
+   1. 範圍大小依鏡頭距離分成幾個固定級距，不會每幀伸縮（伸縮會讓影子整片抖）
+   2. 中心點對齊陰影貼圖的像素格線（texel snapping），平移時影子邊緣不會游動 */
+const SUN_DIR = new THREE.Vector3(-8, 18, 10).normalize(),
+  _lsRot = new THREE.Matrix4().lookAt(new THREE.Vector3(), SUN_DIR.clone().negate(), new THREE.Vector3(0, 1, 0)),
+  _lsInv = _lsRot.clone().invert(),
+  _sc = new THREE.Vector3();
+let _shHalf = 0;
+/** 依鏡頭目標點與距離更新陰影範圍（每幀呼叫；回傳目前半寬，測試用） */
+export function followShadow(target: THREE.Vector3, eye: THREE.Vector3): number {
+  const dist = eye.distanceTo(target);
+  const steps = [12, 16, 22, 30, 36],
+    want = Math.max(10, dist * 1.25 + 4),
+    half = steps.find(h => h >= want) || steps[steps.length - 1],
+    cam = sun.shadow.camera,
+    texel = (2 * half) / sun.shadow.mapSize.x;
+  if (half !== _shHalf) {
+    _shHalf = half;
+    Object.assign(cam, { left: -half, right: half, bottom: -half, top: half, near: 1, far: 90 });
+    cam.updateProjectionMatrix();
+  }
+  // 範圍中心稍微往鏡頭前方偏（畫面上方看得比較遠）；先轉到光源座標、對齊格線再轉回來
+  const fx = target.x - eye.x,
+    fz = target.z - eye.z,
+    fl = Math.hypot(fx, fz) || 1;
+  _sc.set(target.x + (fx / fl) * half * 0.3, 0, target.z + (fz / fl) * half * 0.3).applyMatrix4(_lsInv);
+  _sc.x = Math.round(_sc.x / texel) * texel;
+  _sc.y = Math.round(_sc.y / texel) * texel;
+  _sc.applyMatrix4(_lsRot);
+  sun.target.position.copy(_sc);
+  sun.position.copy(_sc).addScaledVector(SUN_DIR, 40);
+  sun.target.updateMatrixWorld();
+  sun.updateMatrixWorld();
+  return half;
+}
+
 export const fill = new THREE.DirectionalLight('#cfe6ff', 0.55);
 
 fill.position.set(8, 6, -6);

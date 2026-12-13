@@ -43,7 +43,7 @@ function loop() {
     f.children.forEach((b, k) => b.children.forEach((pv, s) => pv.rotation.x = (s ? 1 : -1) * Math.sin(t * 9 + k) * 0.6)); });
   const cc = chars[cur]; ring.position.set(cc.position.x, standY(where[cur]) + 0.02, cc.position.z); ring.scale.setScalar(1 + Math.sin(t * 5) * 0.08);
   for (let k = pops.length - 1; k >= 0; k--) { const p = pops[k], el = performance.now() - p.t0, a = el / (1400 + READ_EXTRA); p.sp.position.y = p.y0 + Math.min(1, el / 1400) * 0.9; p.sp.material.opacity = 1 - Math.max(0, a - 0.75) / 0.25; if (a >= 1) { scene.remove(p.sp); pops.splice(k, 1); } }
-  controls.update(); capApply(camera); renderer.render(scene, camera); capRestore(); requestAnimationFrame(loop);
+  controls.update(); followShadow(controls.target, camera.position); capApply(camera); renderer.render(scene, camera); capRestore(); requestAnimationFrame(loop);
 }
 loop();
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
