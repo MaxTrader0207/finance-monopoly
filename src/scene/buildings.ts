@@ -471,24 +471,132 @@ tiles.forEach(tl => {
   pole.visible = f.visible = false;
 });
 
-/** 樹 */
-export function tree(x: number, z: number, s = 1, p: THREE.Object3D = scene): THREE.Group {
+/** 樹的造型：圓冠闊葉、松樹、柏樹（細長）、櫻花、楓樹（秋色）、椰子樹、白樺、多面體（低多邊形） */
+export type TreeStyle = 'round' | 'pine' | 'cypress' | 'blossom' | 'maple' | 'palm' | 'birch' | 'poly';
+/** 一般路邊用的造型與比重；公園用 'park'（多一點櫻花、椰子樹） */
+const TREE_MIX: Record<'street' | 'park', [TreeStyle, number][]> = {
+  street: [['round', 5], ['pine', 3], ['cypress', 2], ['birch', 2], ['maple', 2], ['blossom', 1], ['poly', 2]],
+  park: [['round', 3], ['blossom', 3], ['palm', 2], ['poly', 2], ['maple', 1]],
+};
+export const TREE_STYLES: TreeStyle[] = ['round', 'pine', 'cypress', 'blossom', 'maple', 'palm', 'birch', 'poly'];
+/** 依位置算出固定的亂數（同一個位置每次開遊戲都是同一種樹） */
+const hash = (x: number, z: number, k = 0): number => {
+  const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453;
+  return v - Math.floor(v);
+};
+// 樹用的材質共用（同材質的樹在開局時會合併成一個網格，減少繪製次數）
+const TM: Record<string, THREE.MeshStandardMaterial> = {};
+const tm = (c: string, flat = false): THREE.MeshStandardMaterial =>
+  (TM[c + flat] ||= M(c, { roughness: 0.85, flatShading: flat }));
+
+/** 樹：style 不填就依位置從路邊造型隨機挑；'park' 從公園造型挑 */
+export function tree(x: number, z: number, s = 1, p: THREE.Object3D = scene, style?: TreeStyle | 'park'): THREE.Group {
   const g = new THREE.Group();
-  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07 * s, 0.1 * s, 0.5 * s), M('#9a6233'));
-  t.position.y = 0.25 * s;
-  g.add(t);
-  [
-    [0, 0.65, 0.36],
-    [0.2, 0.85, 0.26],
-    [-0.18, 0.82, 0.25],
-    [0, 1.05, 0.22],
-  ].forEach(([dx, dy, r], k) => {
-    const b = new THREE.Mesh(new THREE.SphereGeometry(r * s, 18, 14), M(k % 2 ? '#4cc35f' : '#36a853', { roughness: 0.85 }));
-    b.position.set(dx * s, dy * s, (k - 1.5) * 0.05 * s);
+  let st = style as TreeStyle;
+  if (!style || style === 'park') {
+    const mix = TREE_MIX[style === 'park' ? 'park' : 'street'],
+      tot = mix.reduce((a, m) => a + m[1], 0);
+    let r = hash(x, z) * tot;
+    st = mix.find(m => (r -= m[1]) < 0)![0];
+  }
+  const h1 = hash(x, z, 1),
+    h2 = hash(x, z, 2);
+  s *= 0.88 + h1 * 0.28; // 大小有一點差異
+  const leaf: THREE.Mesh[] = [];
+  const trunk = (r0: number, r1: number, h: number, col = '#9a6233', y = 0) => {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(r0 * s, r1 * s, h * s, 10), tm(col));
+    t.position.y = y * s + (h * s) / 2;
+    g.add(t);
+    return t;
+  };
+  const ball = (geo: THREE.BufferGeometry, col: string, x0: number, y0: number, z0: number, sc: [number, number, number] = [1, 1, 1], flat = false) => {
+    const b = new THREE.Mesh(geo, tm(col, flat));
+    b.position.set(x0 * s, y0 * s, z0 * s);
+    b.scale.set(...sc);
     g.add(b);
-  });
+    leaf.push(b);
+    return b;
+  };
+  const sph = (r: number) => new THREE.SphereGeometry(r * s, 16, 12);
+  const greens = [
+    ['#36a853', '#4cc35f'],
+    ['#2f9e6e', '#45b882'],
+    ['#5aa832', '#78c447'],
+  ][Math.floor(h2 * 3)];
+  if (st === 'round' || st === 'blossom' || st === 'maple') {
+    const pal = st === 'blossom' ? ['#ff9ec7', '#ffc2dc', '#ffffff'] : st === 'maple' ? ['#ff7a2f', '#ffb02e', '#e5484d'] : greens;
+    trunk(0.07, 0.1, 0.5, st === 'blossom' ? '#7a4a3a' : '#9a6233');
+    [
+      [0, 0.65, 0, 0.36],
+      [0.2, 0.85, -0.03, 0.26],
+      [-0.18, 0.82, 0.04, 0.25],
+      [0, 1.05, 0.02, 0.22],
+      [0.06, 0.78, 0.22, 0.2],
+    ].forEach(([dx, dy, dz, r], k) => ball(sph(r), pal[k % pal.length], dx, dy, dz));
+  } else if (st === 'pine') {
+    trunk(0.06, 0.09, 0.35, '#8a5a30');
+    const col = h2 < 0.5 ? '#2e7d4f' : '#3a8f5a';
+    [
+      [0.42, 0.55, 0.3],
+      [0.33, 0.5, 0.62],
+      [0.23, 0.42, 0.9],
+    ].forEach(([r, h, y]) => {
+      const c = ball(new THREE.ConeGeometry(r * s, h * s, 8), col, 0, y + h / 2, 0, [1, 1, 1], true);
+      c.rotation.y = h1 * 3;
+    });
+  } else if (st === 'cypress') {
+    trunk(0.05, 0.07, 0.25, '#7a4a2a');
+    ball(sph(0.2), greens[0], 0, 0.75, 0, [1, 2.6, 1]);
+    ball(sph(0.13), greens[1], 0.06, 1.05, 0.05, [1, 2.2, 1]);
+  } else if (st === 'birch') {
+    const t = trunk(0.045, 0.06, 0.9, '#f2efe6');
+    // 白樺樹幹上的黑色斑紋
+    [0.2, 0.42, 0.63].forEach((y, k) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * s, 0.05 * s, 0.03 * s, 10, 1, false, k * 2, 1.4), tm('#3b3b3b'));
+      m.position.y = y * s;
+      g.add(m);
+    });
+    void t;
+    [
+      [0, 0.95, 0, 0.24],
+      [0.14, 0.78, 0.05, 0.18],
+      [-0.13, 0.82, -0.06, 0.18],
+    ].forEach(([dx, dy, dz, r], k) => ball(sph(r), k ? '#9ad35a' : '#b5e06b', dx, dy, dz, [1, 1.25, 1]));
+  } else if (st === 'poly') {
+    trunk(0.06, 0.09, 0.42, '#9a6233');
+    const col = ['#7cc142', '#5bb05a', '#96cc3b'][Math.floor(h2 * 3)];
+    ball(new THREE.IcosahedronGeometry(0.36 * s, 0), col, 0, 0.72, 0, [1, 1, 1], true).rotation.set(h1, h2 * 3, 0);
+    ball(new THREE.IcosahedronGeometry(0.22 * s, 0), col, 0.1, 1.0, -0.04, [1, 1, 1], true).rotation.set(h2, h1, 0.5);
+  } else {
+    // 椰子樹：微彎的樹幹＋垂下的葉片
+    const lean = (h1 - 0.5) * 0.5;
+    for (let k = 0; k < 5; k++) {
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry((0.06 - k * 0.006) * s, (0.07 - k * 0.006) * s, 0.24 * s, 8), tm(k % 2 ? '#a0703a' : '#b98446'));
+      seg.position.set(lean * k * k * 0.02 * s, (0.12 + k * 0.22) * s, 0);
+      seg.rotation.z = -lean * k * 0.08;
+      g.add(seg);
+    }
+    const top = new THREE.Vector3(lean * 16 * 0.02 * s, 1.18 * s, 0);
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2 + h2;
+      const lf = new THREE.Mesh(new THREE.ConeGeometry(0.09 * s, 0.62 * s, 4), tm(k % 2 ? '#2f9e44' : '#3fb553', true));
+      lf.scale.set(1, 1, 0.25);
+      lf.position.copy(top).add(new THREE.Vector3(Math.cos(a) * 0.26 * s, -0.05 * s, Math.sin(a) * 0.26 * s));
+      lf.rotation.set(0, -a, Math.PI / 2 + 0.45);
+      lf.rotation.order = 'YZX';
+      g.add(lf);
+      leaf.push(lf);
+    }
+    const nut = new THREE.Mesh(new THREE.SphereGeometry(0.06 * s, 8, 6), tm('#6b4a2a'));
+    nut.position.copy(top).add(new THREE.Vector3(0.05 * s, -0.07 * s, 0.03 * s));
+    g.add(nut);
+  }
+  g.rotation.y = h1 * Math.PI * 2;
   shadeAll(g);
-  g.add(blob(0.5 * s, 0.02, 0.7));
+  // 樹葉、樹幹只投影、不接收陰影：曲面自己遮自己會產生條紋，鏡頭一動就閃爍
+  g.traverse(o => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).receiveShadow = false) : 0));
+  void leaf;
+  g.add(blob((st === 'cypress' ? 0.32 : st === 'palm' ? 0.4 : 0.5) * s, 0.02, 0.55));
   const inHole = Math.abs(x) < HX && Math.abs(z) < HZ;
   g.position.set(x, inHole ? 0.43 : 0, z);
   p.add(g);

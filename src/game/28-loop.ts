@@ -9,7 +9,8 @@ function loop() {
   // 鏡頭平滑跟隨
   if (overview || SET.cam) { const goal = overview ? new THREE.Vector3(0, 0.6, 0) : follow.position.clone(); goal.y = 0.6;
   const nt = controls.target.clone().lerp(goal, 0.08), d = nt.clone().sub(controls.target);
-  controls.target.copy(nt); camera.position.add(d); }
+  // 快到目標時直接停住：鏡頭若一直做極小的移動，陰影邊緣會跟著細微閃動
+  if (controls.target.distanceToSquared(goal) > 0.0004) { controls.target.copy(nt); camera.position.add(d); } }
   if (deco) flags.forEach((f, k) => { const pa = f.geometry.attributes.position; for (let v = 0; v < pa.count; v++) { const x0 = pa.getX(v); pa.setZ(v, Math.sin(t * 6 + x0 * 9 + k) * 0.04 * (x0 + 0.225)); } pa.needsUpdate = true; });
   spinners.forEach((s, k) => { if (s.isJet) { s.scale.y = 1 + Math.sin(t * 6) * 0.25; } else if (s.isMesh) s.rotation.z = t * 0.8; else s.rotation.z = t * 2.2 + k; });
   landSpin.forEach(([o, sp]) => o.rotation.z = t * sp); centerTick(t);

@@ -569,7 +569,7 @@ export const LM_NAME: Record<string, string> = {
     scene.add(sp);
     for (let t = 0; t < 4; t++) {
       const a = (t / 4) * Math.PI * 2 + 0.6;
-      tree(x + Math.cos(a) * 4.6, z + Math.sin(a) * 4.6, 1.2);
+      tree(x + Math.cos(a) * 4.6, z + Math.sin(a) * 4.6, 1.2, undefined, t % 2 ? 'cypress' : 'pine');
     }
   });
 }

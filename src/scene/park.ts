@@ -423,7 +423,7 @@ flowers(isA.x + 1.9, -0.6, 0.5, 1.4);
   [isB.x - 3.3, 1.8],
   [isB.x + 3.3, 1.8],
   [isB.x, 4.9],
-].forEach(([x, z]) => tree(x, z, 0.8));
+].forEach(([x, z]) => tree(x, z, 0.8, undefined, 'park'));
 
 /** civicAnim：每格畫面要執行的動畫（警燈等）；civicObjs：島上的公共建築 */
 export const civicAnim: ((t: number) => void)[] = [],
@@ -722,7 +722,7 @@ export function jailModel() {
     for (let k = 0; k < 7; k++) {
       const a = (k / 7) * 6.28,
         r = 1.5 + (k % 2) * 0.6;
-      tree(cx + Math.cos(a) * r, cz + Math.sin(a) * r, 0.7 + (k % 3) * 0.1);
+      tree(cx + Math.cos(a) * r, cz + Math.sin(a) * r, 0.7 + (k % 3) * 0.1, undefined, 'park');
     }
   });
   for (let k = 0; k < 26; k++) {
@@ -730,6 +730,6 @@ export function jailModel() {
       x = is.x + (Math.random() * 2 - 1) * (ISW - 0.8),
       z = (Math.random() < 0.5 ? -1 : 1) * (5.6 + Math.random() * (ISD - 6.4));
     if (civicObjs.some(o => Math.hypot(o.position.x - x, o.position.z - z) < 2.8)) continue;
-    tree(x, z, 0.65 + Math.random() * 0.3);
+    tree(x, z, 0.65 + Math.random() * 0.3, undefined, 'park');
   }
 }

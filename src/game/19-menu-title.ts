@@ -104,6 +104,8 @@ $('autoSv').onclick = () => { sfx('click'); if (canSave()) { autoDue = true; try
 
 /* ===== 效能：把不會動的物件依材質合併，大幅減少繪製次數 ===== */
 function mergeStatic() {
+  // 陰影範圍貼合整個城市（含外圍的房子與樹）
+  fitShadow(new THREE.Box3(new THREE.Vector3(-25, -0.5, -22), new THREE.Vector3(25, 9, 22)));
   const skip = new Set([...chars, ...birds, ...civicObjs, die, ring, boat, clouds, ...tileMeshes, ...bldOf.map(o => o.g), ...flagOf.flatMap(o => [o.pole, o.f]), ...flags, ...spinners, ...blinkers,
     ...landSpin.map(a => a[0]), ...clickables, fac.bull, fac.bear, ...fac.arrows, fac.bankCoin, fac.gachaBalls, fac.balloon, ...walkers.flatMap(w => [w.g, w.dog, w.lead].filter(Boolean)), water]);
   const isSkipped = o => { for (let q = o; q; q = q.parent) if (skip.has(q)) return true; return false; };

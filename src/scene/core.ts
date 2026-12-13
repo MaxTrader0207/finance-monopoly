@@ -75,9 +75,34 @@ Object.assign(sun.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, n
 
 sun.shadow.mapSize.set(3072, 3072);
 
-sun.shadow.bias = -0.0005;
+// 陰影偏移：normalBias 沿著表面法線推開取樣點，避免樹葉這類曲面「自己遮自己」產生條紋；鏡頭移動時條紋會閃爍、看起來像影子在晃
+sun.shadow.bias = -0.0002;
+sun.shadow.normalBias = 0.03;
 
 scene.add(sun);
+
+/** 讓陰影範圍剛好包住場景（box）：依光線方向算出盒子 8 個角在光源座標的範圍，陰影貼圖不浪費在空地上，角落的房子和樹也有影子 */
+export function fitShadow(box: THREE.Box3, pad = 0.6): void {
+  const cam = sun.shadow.camera;
+  sun.target.position.copy(box.getCenter(new THREE.Vector3()));
+  sun.target.updateMatrixWorld();
+  sun.position.copy(sun.target.position).add(new THREE.Vector3(-8, 18, 10));
+  sun.updateMatrixWorld();
+  cam.position.copy(sun.position);
+  cam.lookAt(sun.target.position);
+  cam.updateMatrixWorld();
+  const inv = cam.matrixWorldInverse,
+    lo = new THREE.Vector3(Infinity, Infinity, Infinity),
+    hi = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+  for (let k = 0; k < 8; k++) {
+    const v = new THREE.Vector3(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(inv);
+    lo.min(v);
+    hi.max(v);
+  }
+  Object.assign(cam, { left: lo.x - pad, right: hi.x + pad, bottom: lo.y - pad, top: hi.y + pad, near: Math.max(0.5, -hi.z - 2), far: -lo.z + 2 });
+  cam.updateProjectionMatrix();
+}
+scene.add(sun.target);
 
 export const fill = new THREE.DirectionalLight('#cfe6ff', 0.55);
 

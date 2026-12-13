@@ -15,8 +15,8 @@ export const GFX_NAME: Record<GfxLevel, string> = { high: '高', medium: '中', 
 /** 每個等級的細節：解析度上限、陰影、陰影貼圖大小、飛鳥、行人數、金幣數、幀率上限（0＝不限）、旗子等小動畫每幾幀更新一次 */
 interface GfxSpec { pr: number; shadow: boolean; map: number; birds: boolean; walkers: number; coins: number; fps: number; deco: number }
 export const GFX_SPEC: Record<GfxLevel, GfxSpec> = {
-  high: { pr: 2, shadow: true, map: 3072, birds: true, walkers: 99, coins: 9, fps: 0, deco: 1 },
-  medium: { pr: 1.25, shadow: true, map: 1536, birds: true, walkers: 8, coins: 9, fps: 0, deco: 1 },
+  high: { pr: 2, shadow: true, map: 4096, birds: true, walkers: 99, coins: 9, fps: 0, deco: 1 },
+  medium: { pr: 1.25, shadow: true, map: 2048, birds: true, walkers: 8, coins: 9, fps: 0, deco: 1 },
   low: { pr: 1, shadow: false, map: 1536, birds: false, walkers: 4, coins: 6, fps: 0, deco: 2 },
   saver: { pr: 0.85, shadow: false, map: 1536, birds: false, walkers: 2, coins: 4, fps: 30, deco: 3 },
 };
