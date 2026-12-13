@@ -213,3 +213,9 @@ body.intitle #players,body.intitle #hand,body.intitle #go,body.intitle #bar,body
 #vban b{display:block;font-size:24px;font-weight:900;color:#e06a00;text-shadow:0 2px 0 #fff}#vban span{display:block;font-size:13.5px;font-weight:900;color:#7a5530}#vban small{display:block;font-size:10.5px;color:#a08463;margin-top:2px}
 #vban.out{animation:vbOut .35s ease-in both}@keyframes vbIn{from{transform:translateX(-50%) scale(.3);opacity:0}}@keyframes vbOut{to{transform:translateX(-50%) translateY(-30px);opacity:0}}
 @media (max-height:500px){#vban{top:4%;padding:5px 14px 4px}#vban b{font-size:18px}#vban span{font-size:11.5px}#vban small{display:none}}
+/* 角色對話泡泡（src/ui/talk.ts）：完整顯示、自動換行，尾巴指向角色 */
+#talkLayer{position:fixed;inset:0;pointer-events:none;z-index:8}
+.talk{position:fixed;left:0;top:0;max-width:min(280px,46vw);padding:9px 16px;background:#fff;border:4px solid var(--c);border-radius:22px;color:#4a3420;font-weight:900;font-size:18px;line-height:1.35;text-align:center;white-space:normal;word-break:break-word;text-wrap:balance;box-shadow:0 6px 14px #0003;opacity:0;will-change:transform}
+.talk::after{content:'';position:absolute;left:var(--tail,50%);bottom:-13px;margin-left:-10px;border:10px solid transparent;border-top:12px solid var(--c);border-bottom:0}
+.talk.below::after{bottom:auto;top:-13px;border-top:0;border-bottom:12px solid var(--c)}
+@media (max-width:700px),(max-height:500px){.talk{font-size:15px;padding:7px 12px;border-width:3px;max-width:min(220px,52vw)}}

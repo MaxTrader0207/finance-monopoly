@@ -36,7 +36,7 @@ jobs:
           - name: 基本與卡牌
             tests: smoke_test cards_ui_test depth_test achievements_test minigame_test
           - name: 行情、落點、題目
-            tests: market_ui_test quiz_npc_ui_test finq_test fate_news_test
+            tests: market_ui_test quiz_npc_ui_test finq_test fate_news_test talk_test
           - name: 規則與存檔
             tests: building_worth_test rules_misc_test tour_test save_quiz_test perf_test
           - name: 關卡與勝利動畫

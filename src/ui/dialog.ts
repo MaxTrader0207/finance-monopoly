@@ -1,15 +1,13 @@
 // 彈窗與角色頭上的短句
-import { chars } from '../characters/model';
-import * as THREE from 'three';
 import { G } from '../core/game';
-import { PL } from '../core/state';
+import { talkBubble } from './talk';
 import { READ_EXTRA, SIM, simYield } from '../core/util';
 import type { AskButton, AskOptions, PlayerIndex } from '../core/types';
 
-/** 角色頭上冒出一句話（超過 9 字截斷） */
+/** 角色頭上冒出一句話（完整顯示） */
 export function say(i: PlayerIndex, t: string): void {
-  const at = chars[i].position.clone().add(new THREE.Vector3(0, 2.4, 0));
-  G.pop(t.length > 9 ? t.slice(0, 9) + '…' : t, PL[i].col, at);
+  // 用對話泡泡顯示完整的話（以前超過 9 個字會被截成「…」）
+  if (!SIM) talkBubble(i, t, 1500);
 }
 
 /**

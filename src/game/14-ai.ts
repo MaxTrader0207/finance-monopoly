@@ -18,21 +18,8 @@ function rollLine(i) {
   let t = where[i]; for (let s = 1; s <= 6; s++) { t = next(t, 'ring'); const nn = npcs.find(n => n.t === t); if (nn) { pool.push(NPC_DEF[nn.k].good ? `${NPC_DEF[nn.k].name}等我！` : `別讓我碰到${NPC_DEF[nn.k].name}…`); break; } }
   return pool[Math.floor(Math.random() * pool.length)];
 }
-// 跟著角色的對話泡泡
-function bubble(i, text, ms = 2000) {
-  ms += READ_EXTRA;
-  const ch = chars[i]; if (ch.userData.bub) { ch.remove(ch.userData.bub); ch.userData.bub = null; }
-  const cv = document.createElement('canvas'), x = cv.getContext('2d'), F = '900 34px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif'; x.font = F;
-  const w = Math.min(500, Math.ceil(x.measureText(text).width) + 44); cv.width = w; cv.height = 92; x.font = F;
-  x.fillStyle = '#fff'; x.strokeStyle = PL[i].col; x.lineWidth = 6; x.beginPath(); x.roundRect(4, 4, w - 8, 64, 30); x.fill(); x.stroke();
-  x.beginPath(); x.moveTo(w / 2 - 12, 66); x.lineTo(w / 2, 88); x.lineTo(w / 2 + 12, 66); x.closePath(); x.fill(); x.beginPath(); x.moveTo(w / 2 - 12, 68); x.lineTo(w / 2, 88); x.lineTo(w / 2 + 12, 68); x.stroke();
-  x.fillStyle = '#4a3420'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, 37);
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); sp.renderOrder = 12; const h = 0.42; sp.scale.set(h * w / 92, h, 1); sp.position.y = 1.75; capSp(sp, 46);
-  ch.add(sp); ch.userData.bub = sp; const t0 = performance.now();
-  (function f() { if (ch.userData.bub !== sp) return; const a = (performance.now() - t0) / ms; const pop = Math.min(1, a * 8); sp.scale.set(h * w / 92 * pop, h * pop, 1);
-    sp.material.opacity = a > 0.85 ? Math.max(0, (1 - a) / 0.15) : 1; if (a < 1) requestAnimationFrame(f); else { ch.remove(sp); ch.userData.bub = null; tex.dispose(); sp.material.dispose(); } })();
-}
+// 跟著角色的對話泡泡（HTML，永遠完整顯示在畫面內、避開介面；模組在 src/ui/talk.ts）
+function bubble(i, text, ms = 2000) { if (!SIM) talkBubble(i, text, ms); }
 async function preRollTalk(i) { bubble(i, rollLine(i), 1900); await wait(750); }
 // 擲骰動作
 const ease = k => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
