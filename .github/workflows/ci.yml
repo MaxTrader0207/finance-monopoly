@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+# 只給唯讀權限：這個 workflow 不需要寫入 repo
+permissions:
+  contents: read
 jobs:
   # 第一段：資料檢查、型別檢查、建置；建好的單一 HTML 交給下一段
   build:
