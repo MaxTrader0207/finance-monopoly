@@ -40,11 +40,13 @@ def play(pg, key):
             pg.evaluate(f"document.querySelectorAll('#modal .mbtns button')[{pick}].click()"); log.append('🅰' if pick == 0 else '🅱')
             wait_true(pg, f"(document.querySelector('#modal .mgcmp')?.innerText || '') !== {q0!r}", 8000, 100)
         elif h in ('🧾 需要還是想要', '🕵 詐騙識破王'):
-            for _ in range(10):
+            for _ in range(14):
                 it = pg.evaluate("document.getElementById('mgItem')?.innerText || ''")
                 if not it or it == '完成！': break
                 need = it in NEED
-                pg.evaluate(f"document.querySelectorAll('#modal .mbtns button')[{0 if need else 1}].click()"); pg.wait_for_timeout(120)
+                pg.evaluate(f"document.querySelectorAll('#modal .mbtns button')[{0 if need else 1}].click()")
+                # 等下一個項目換上來再分類；固定等 120 毫秒在畫面卡住時會把同一項按兩次
+                wait_true(pg, f"(document.getElementById('mgItem')?.innerText || '') !== {it!r}", 4000, 50)
             log.append('分類完成'); pg.wait_for_timeout(800)
         else:
             if h: pg.evaluate("document.querySelector('#modal .mbtns button:last-child')?.click()")
