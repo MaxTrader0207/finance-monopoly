@@ -69,12 +69,22 @@ def wait_btn(pg, txt, ms=8000):
         pg.wait_for_timeout(150)
     return False
 
+def wait_true(pg, expr, timeout=15000, step=200):
+    """每 step 毫秒檢查一次 expr，成立就回傳 True；超過 timeout 仍不成立回傳 False。
+    用來取代「固定等幾百毫秒再檢查」：遊戲動畫要等下一個畫格才算完成，
+    CI 的軟體繪圖偶爾一格就超過半秒，固定等待會不夠。"""
+    waited = 0
+    while True:
+        if pg.evaluate(expr): return True
+        if waited >= timeout: return False
+        pg.wait_for_timeout(step); waited += step
+
 def open_game(pg, url):
-    pg.goto(url, wait_until='domcontentloaded')
-    pg.wait_for_function('!!(window.__t && window.__t.PL)', timeout=30000)
+    pg.goto(url, wait_until='domcontentloaded', timeout=90000)
+    pg.wait_for_function('!!(window.__t && window.__t.PL)', timeout=90000)
     pg.evaluate("for (const k of Object.keys(localStorage)) if (k.startsWith('fm_')) localStorage.removeItem(k)")
-    pg.reload(wait_until='domcontentloaded')
-    pg.wait_for_function('!!(window.__t && window.__t.PL)', timeout=30000)
+    pg.reload(wait_until='domcontentloaded', timeout=90000)
+    pg.wait_for_function('!!(window.__t && window.__t.PL)', timeout=90000)
     pg.wait_for_timeout(2500)
 
 def start_free_game(pg, cid):

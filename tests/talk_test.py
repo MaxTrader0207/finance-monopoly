@@ -6,7 +6,7 @@
 import argparse, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from victory_test import open_game, start_free_game
+from victory_test import open_game, start_free_game, wait_true
 from tour_test import ready
 
 LONG = ['這顆骰子有輻射？', '我來自 M78…不對', '低買高賣賺了 $380！這次手氣真好', '別讓我碰到詐騙集團老大…拜託拜託']
@@ -37,18 +37,28 @@ def main():
                     i = k % 4
                     pg.evaluate(f"(async () => {{ const T = window.__t; await T.warp({i}, {t}); T.snapTo({i}); }})()"); pg.wait_for_timeout(900)
                     for text in (LONG[k % len(LONG)],):
-                        pg.evaluate(f"window.__t.bubble({i}, {text!r}, 3000)"); pg.wait_for_timeout(450)
-                        r = pg.evaluate(CHECK, i); tot += 1
-                        if not r or not r['inside'] or r['hitObs'] or not r['full'] or r['text'] != text: bad.append((t, i, r, r and r['text'] == text, text))
+                        # 泡泡的位置要等畫格更新後才定下來：每 150 毫秒檢查一次，最多等約 2 秒（泡泡本身顯示 3 秒）
+                        pg.evaluate(f"window.__t.bubble({i}, {text!r}, 3000)"); tot += 1
+                        good = lambda r: bool(r) and r['inside'] and not r['hitObs'] and r['full'] and r['text'] == text
+                        r = None
+                        for _ in range(14):
+                            pg.wait_for_timeout(150)
+                            try: r = pg.evaluate(CHECK, i)
+                            except Exception: r = None   # 泡泡的元素還沒放進畫面，下一輪再看
+                            if good(r): break
+                        if not good(r): bad.append((t, i, r, r and r['text'] == text, text))
                 C[f'{name}：{tot} 個位置的泡泡都完整顯示、在畫面內、沒被介面擋住'] = not bad
                 for x in bad[:8]: print('  ', x)
                 # 實際走一回合：擲骰前出現台詞泡泡
                 pg.evaluate("document.querySelectorAll('#talkLayer .talk').forEach(e => e.remove())")
-                pg.wait_for_timeout(3500)
+                # 等前面測試用的泡泡全部到期（遊戲會把每則訊息多留 1 秒，固定等 3.5 秒剛好卡在邊緣）
+                wait_true(pg, "window.__t.talkNow().length === 0", 12000)
                 pg.evaluate("window.__demo.go()")
                 seen = None
-                for _ in range(40):
-                    pg.wait_for_timeout(150); r = pg.evaluate(CHECK, None)
+                for _ in range(60):
+                    pg.wait_for_timeout(150)
+                    try: r = pg.evaluate(CHECK, None)
+                    except Exception: r = None   # 泡泡的元素還沒放進畫面，下一輪再看
                     if r: seen = r; break
                 print('  pre-roll', seen); C[f'{name}：擲骰前的台詞「{seen and seen["text"]}」完整顯示'] = bool(seen) and seen['inside'] and not seen['hitObs'] and seen['full']
                 pg.close()

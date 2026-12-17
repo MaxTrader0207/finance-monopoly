@@ -58,7 +58,7 @@ def main():
             C['防火牆擋下特殊卡解鎖「銅牆鐵壁」'] = r
             # 重新整理後仍保留
             got = pg.evaluate(f"{T}.achCount()")
-            pg.reload(); pg.wait_for_function("!!window.__t", timeout=90000)
+            pg.reload(wait_until='domcontentloaded', timeout=90000); pg.wait_for_function("!!window.__t", timeout=90000)
             C[f'重新整理後成就仍保留（{got} 個）'] = pg.evaluate(f"{T}.achCount()") == got and got >= 8
             C['沒有頁面錯誤'] = not errs
             pg.evaluate(f"{T}.achReset()")

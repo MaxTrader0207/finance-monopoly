@@ -4,19 +4,21 @@
 import argparse, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from victory_test import open_game, start_free_game
+from victory_test import open_game, start_free_game, wait_true
 from tour_test import ready
 
 T = "window.__t"
 
-def pass_start(pg, cards):
-    """讓真人玩家（嗶嗶）從最後一格走 1 步經過起點，回傳現金與手牌變化"""
+def pass_start(pg, cards, exp_cash, exp_cards):
+    """讓真人玩家（嗶嗶）從最後一格走 1 步經過起點，回傳現金與手牌變化。
+    薪水、補給和發卡是分幾個畫格陸續入帳的，所以等到預期結果出現（最多 15 秒）再讀實際值。"""
     pg.evaluate(f"""(() => {{ const p = {T}.PL[0]; p.cid = 4; p.one = true; p.frozen = 0; p.nosalary = false;
       p.cards = Array({cards}).fill('dice'); {T}.where[0] = {T}.NR - 1;
       {T}.npcs.slice().forEach(n => {T}.removeNPC(n)); }})()""")
     c0 = pg.evaluate(f"{T}.PL[0].cash")
     pg.evaluate("window.__demo.go()")
-    pg.wait_for_function(f"{T}.where[0] === 0", timeout=30000); pg.wait_for_timeout(500)
+    pg.wait_for_function(f"{T}.where[0] === 0", timeout=90000)
+    wait_true(pg, f"{T}.PL[0].cash - {c0} === {exp_cash} && {T}.PL[0].cards.length === {exp_cards}")
     return pg.evaluate(f"{T}.PL[0].cash") - c0, pg.evaluate(f"{T}.PL[0].cards.length")
 
 def main():
@@ -38,10 +40,10 @@ def main():
             C['後手補償為 0／0／300／500，金小姐 +800'] = pg.evaluate(f"JSON.stringify([{T}.SEAT_BONUS, {T}.RICH_BONUS])") == '[[0,0,300,500],800]'
             pg.evaluate("window.__demo.fast()"); ready(pg)
             # 2) 嗶嗶經過起點：薪水 $500＋補給 $200＋一張卡；手牌滿改領 $450
-            dv, nc = pass_start(pg, 2)
+            dv, nc = pass_start(pg, 2, 700, 3)
             C[f'嗶嗶經過起點：+$700（實得 {dv:+.0f}），手牌 2→{nc}'] = dv == 700 and nc == 3
             ready(pg)
-            dv, nc = pass_start(pg, 6)
+            dv, nc = pass_start(pg, 6, 950, 6)
             C[f'嗶嗶手牌已滿：+$950（實得 {dv:+.0f}），手牌維持 {nc}'] = dv == 950 and nc == 6
             # 3) 舊存檔（v4，80 格地圖）：分岔點 9→10、接回點 42→47、木橋最後一格 79→89、起點 0→0
             snap = pg.evaluate("window.__demo.snap()")

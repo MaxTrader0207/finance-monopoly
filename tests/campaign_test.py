@@ -28,7 +28,7 @@ def main():
             C[f'關卡數量 {len(LV)}（至少 20）'] = len(LV) >= 20
             bad = []
             for k, L in enumerate(LV):
-                pg.evaluate(f"localStorage.setItem('fm_campnext', '{k}')"); pg.reload()
+                pg.evaluate(f"localStorage.setItem('fm_campnext', '{k}')"); pg.reload(wait_until='domcontentloaded', timeout=90000)
                 pg.wait_for_function("!!window.__t", timeout=90000); pg.wait_for_timeout(2500)
                 # 自選角色的關卡：選第一個角色
                 for _ in range(20):
@@ -50,7 +50,7 @@ def main():
             chk = {}
             for k, L in enumerate(LV):
                 if L['goal'] not in NEWG: continue
-                pg.evaluate(f"localStorage.setItem('fm_campnext', '{k}')"); pg.reload(); pg.wait_for_function("!!window.__t", timeout=90000); pg.wait_for_timeout(2500)
+                pg.evaluate(f"localStorage.setItem('fm_campnext', '{k}')"); pg.reload(wait_until='domcontentloaded', timeout=90000); pg.wait_for_function("!!window.__t", timeout=90000); pg.wait_for_timeout(2500)
                 for _ in range(6):
                     if pg.evaluate("!document.getElementById('modal').hidden"):
                         pg.evaluate(CLOSE); pg.wait_for_timeout(700)
@@ -68,7 +68,7 @@ def main():
             C[f'舊進度轉換成新關卡編號：{mg}'] = _j.loads(mg) == {'_v': 2, '0': 3, '11': 2, '13': 2, '17': 1, '19': 3, '21': 1}
             # 交易特訓：小遊戲關卡在第 3 天收盤後跳出小遊戲
             k13 = next(k for k, L in enumerate(LV) if L.get('mgEvery'))
-            pg.evaluate(f"localStorage.setItem('fm_campnext', '{k13}')"); pg.reload(); pg.wait_for_function("!!window.__t", timeout=90000); pg.wait_for_timeout(2500)
+            pg.evaluate(f"localStorage.setItem('fm_campnext', '{k13}')"); pg.reload(wait_until='domcontentloaded', timeout=90000); pg.wait_for_function("!!window.__t", timeout=90000); pg.wait_for_timeout(2500)
             for _ in range(6):
                 if pg.evaluate("!document.getElementById('modal').hidden"): pg.evaluate(CLOSE); pg.wait_for_timeout(700)
                 else: break

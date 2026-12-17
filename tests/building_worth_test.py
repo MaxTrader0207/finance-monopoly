@@ -12,7 +12,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         pg = await b.new_page(viewport={"width": 1280, "height": 800}); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-        await pg.goto(f"http://localhost:{PORT}/index.html"); await pg.wait_for_function("!!window.__t", timeout=90000)
+        await pg.goto(f"http://localhost:{PORT}/index.html", wait_until='domcontentloaded', timeout=90000); await pg.wait_for_function("!!window.__t", timeout=90000)
         r = await pg.evaluate("""(() => { const T = __t, id = T.BTYPE.findIndex(t => t === 0), p = T.PL[0];
           // 找一家原本是商店的公司，讓玩家 0 持股 20 股成為董事長
           T.PL.forEach(q => delete q.hold[id]); p.hold[id] = 20; T.updateChair(id, true);
