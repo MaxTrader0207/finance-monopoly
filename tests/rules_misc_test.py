@@ -14,7 +14,10 @@ def pass_start(pg, cards, exp_cash, exp_cards):
     薪水、補給和發卡是分幾個畫格陸續入帳的，所以等到預期結果出現（最多 15 秒）再讀實際值。"""
     pg.evaluate(f"""(() => {{ const p = {T}.PL[0]; p.cid = 4; p.one = true; p.frozen = 0; p.nosalary = false;
       p.cards = Array({cards}).fill('dice'); {T}.where[0] = {T}.NR - 1;
-      {T}.npcs.slice().forEach(n => {T}.removeNPC(n)); }})()""")
+      {T}.npcs.slice().forEach(n => {T}.removeNPC(n));
+      // 開局時電腦都還站在起點；真人經過時電腦有機率「反擊」搶走現金或卡片，結果就會隨機不符。
+      // 先把電腦移到別格，這項檢查才只測「經過起點」本身。
+      for (let j = 1; j < {T}.PL.length; j++) if ({T}.where[j] === 0) {T}.where[j] = 30; }})()""")
     c0 = pg.evaluate(f"{T}.PL[0].cash")
     pg.evaluate("window.__demo.go()")
     pg.wait_for_function(f"{T}.where[0] === 0", timeout=90000)
