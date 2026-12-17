@@ -14,14 +14,14 @@ async def main():
         b = await p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         pg = await b.new_page(viewport={"width": 1280, "height": 800}); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         url = f"http://localhost:{PORT}/index.html"
-        await pg.goto(url); await pg.wait_for_function("!!window.__t", timeout=90000)
+        await pg.goto(url, wait_until='domcontentloaded', timeout=90000); await pg.wait_for_function("!!window.__t", timeout=90000)
         r = await pg.evaluate("""(() => { const asked = []; for (let k = 0; k < 25; k++) asked.push(__t.nextQuiz().q);
           const snap = __demo.snap(); return { asked, snap, bag: __t.quizBagSnap() }; })()""")
         snap, bag, asked = r['snap'], r['bag'], r['asked']
         n = sum(len(v) for v in bag.values())
         check(snap.get('v') == 5 and 'qb' in snap and 'quizBag' not in snap, f"存檔版本 5，含題目袋（{n} 題未抽）")
         check(not (set(asked) & {q for v in bag.values() for q in v}), "已抽過的 25 題都不在題目袋裡")
-        await pg.reload(); await pg.wait_for_function("!!window.__t", timeout=90000)
+        await pg.reload(wait_until='domcontentloaded', timeout=90000); await pg.wait_for_function("!!window.__t", timeout=90000)
         fresh = await pg.evaluate("Object.values(__t.QB).reduce((s, v) => s + v.length, 0)")
         bag2 = await pg.evaluate(f"(() => {{ __t.applySave({json.dumps(snap, ensure_ascii=False)}); return __t.quizBagSnap(); }})()")
         check(bag2 == bag, f"讀檔後題目袋與存檔時完全相同（重新整理後原本 {fresh} 題 → 讀檔後 {sum(len(v) for v in bag2.values())} 題）")

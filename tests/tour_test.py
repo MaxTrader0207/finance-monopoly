@@ -4,7 +4,7 @@
 import argparse, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from victory_test import open_game, start_free_game
+from victory_test import open_game, start_free_game, wait_true
 
 def modal(pg):
     return pg.evaluate("(() => { const m = document.getElementById('modal'); return m.hidden ? null : { hd: m.querySelector('.mhd')?.innerText || '', bd: m.querySelector('.mbd')?.innerText || '', btns: [...m.querySelectorAll('.mbtns button')].map(b => b.innerText.trim()) }; })()")
@@ -46,12 +46,11 @@ def main():
             # 1) 岔路：視窗寫出獎金，選外環後標記 tour
             pg.evaluate(f"(() => {{ const p = {T}.PL[0]; {T}.where[0] = {F}; p.one = true; p.tour = false; }})()")
             pg.evaluate("window.__demo.go()")
-            pg.wait_for_function("(() => { const m = document.getElementById('modal'); return !m.hidden && m.querySelector('.mhd')?.innerText === '岔路'; })()", timeout=30000)
+            pg.wait_for_function("(() => { const m = document.getElementById('modal'); return !m.hidden && m.querySelector('.mhd')?.innerText === '岔路'; })()", timeout=90000)
             m = modal(pg)
             C['岔路視窗寫出環城巡禮獎金'] = '環城巡禮獎金' in m['bd']
             pg.evaluate("[...document.querySelectorAll('#modal .mbtns button')].find(b => b.innerText.includes('外環')).click()")
-            pg.wait_for_timeout(600)
-            C['選外環後記下巡禮資格'] = pg.evaluate(f"{T}.PL[0].tour === true && {T}.where[0] === {F + 1}")
+            C['選外環後記下巡禮資格'] = wait_true(pg, f"{T}.PL[0].tour === true && {T}.where[0] === {F + 1}")
             close_modals(pg, "window.__demo.state().cur !== 0"); ready(pg)
             # 2) 走到接回點：持有沿途 2 家公司 → 獎金 = 300 + 2×30
             c1, c2 = info['comps'][0], info['comps'][1]
@@ -59,18 +58,18 @@ def main():
             exp = pg.evaluate(f"{T}.tourPay(0)")
             c0 = pg.evaluate(f"{T}.PL[0].cash")
             pg.evaluate("window.__demo.go()")
-            pg.wait_for_function(f"{T}.where[0] === {J}", timeout=30000); pg.wait_for_timeout(300)
+            pg.wait_for_function(f"{T}.where[0] === {J}", timeout=90000)
+            wait_true(pg, f"{T}.PL[0].cash - {c0} === 360")
             got = pg.evaluate(f"{T}.PL[0].cash") - c0
-            toast = pg.evaluate(f"{T}.EVLOG.slice(0, 6).map(e => e.text).join('\\n')")
             C[f"外環走到接回點領獎金 ${exp['pay']}（實得 {got}）"] = exp == {'held': 2, 'pay': 360} and got == 360
-            C['巡禮提示出現在事件紀錄'] = '完成環城巡禮' in toast
+            C['巡禮提示出現在事件紀錄'] = wait_true(pg, f"{T}.EVLOG.slice(0, 12).some(e => e.text.includes('完成環城巡禮'))")
             C['領完後資格清除'] = pg.evaluate(f"{T}.PL[0].tour === false")
             close_modals(pg, "window.__demo.state().cur !== 0"); ready(pg)
             # 3) 走木橋接回：就算資格旗標被誤設也不會領
             pg.evaluate(f"(() => {{ const p = {T}.PL[0]; {T}.where[0] = {info['nr'] + info['sh'] - 1}; p.one = true; p.tour = true; p.frozen = 0; }})()")
             c0 = pg.evaluate(f"{T}.PL[0].cash")
             pg.evaluate("window.__demo.go()")
-            pg.wait_for_function(f"{T}.where[0] === {J}", timeout=30000); pg.wait_for_timeout(300)
+            pg.wait_for_function(f"{T}.where[0] === {J}", timeout=90000); pg.wait_for_timeout(1500)
             C['從木橋接回不領巡禮獎金'] = pg.evaluate(f"{T}.PL[0].cash") == c0
             # 4) 存檔有存資格
             pg.evaluate(f"{T}.PL[0].tour = true")

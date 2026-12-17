@@ -16,8 +16,10 @@ async def main():
         ctx = await b.new_context(viewport={"width": 844, "height": 390}, is_mobile=True, has_touch=True, device_scale_factor=3)
         pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         url = f"http://localhost:{PORT}/index.html?perf=1"
-        await pg.goto(url); await pg.wait_for_function("!!window.__t", timeout=90000)
-        await pg.wait_for_timeout(2500)
+        await pg.goto(url, wait_until='domcontentloaded', timeout=90000); await pg.wait_for_function("!!window.__t", timeout=90000)
+        # 效能面板要等第一輪量測完才有內容；慢機器上超過 2.5 秒，所以改成等它出現（最多 30 秒）
+        try: await pg.wait_for_function("(() => { const t = document.getElementById('perfBox')?.textContent || ''; return t.includes('FPS') && t.includes('Draw'); })()", timeout=30000)
+        except Exception: pass
         box = await pg.evaluate("document.getElementById('perfBox')?.textContent || ''")
         check('FPS' in box and 'Draw' in box, f"效能面板出現：{box.splitlines()[0] if box else '（沒有）'}")
         st = await pg.evaluate("__t.perfState()")
@@ -31,12 +33,12 @@ async def main():
         toast = await pg.evaluate("document.getElementById('toast').textContent")
         check(st['drop'] >= 1 and st['q'] in ('low', 'saver'), f"卡頓時自動降級：{st}，提示「{toast.strip()}」")
         # 重新整理後記住降過的等級
-        await pg.reload(); await pg.wait_for_function("!!window.__t", timeout=90000)
+        await pg.reload(wait_until='domcontentloaded', timeout=90000); await pg.wait_for_function("!!window.__t", timeout=90000)
         st2 = await pg.evaluate("__t.perfState()")
         check(st2['drop'] >= 1 and st2['q'] == st['q'], f"重新開啟沿用降過的畫質：{st2}")
         # 省電模式：限 30 FPS、陰影關閉、金幣減少
         await pg.evaluate("(() => { const s = JSON.parse(localStorage.getItem('fm_set') || '{}'); s.gfx = 'saver'; localStorage.setItem('fm_set', JSON.stringify(s)); })()")
-        await pg.reload(); await pg.wait_for_function("!!window.__t", timeout=90000)
+        await pg.reload(wait_until='domcontentloaded', timeout=90000); await pg.wait_for_function("!!window.__t", timeout=90000)
         n0 = await pg.evaluate("new Promise(r => { let n = 0; const t0 = performance.now(); const f = () => { n++; performance.now() - t0 < 2000 ? requestAnimationFrame(f) : r(n); }; requestAnimationFrame(f); })")
         await pg.wait_for_timeout(2200)
         st3 = await pg.evaluate("__t.perfState()")

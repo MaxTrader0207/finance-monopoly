@@ -4,7 +4,7 @@
 import argparse, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from victory_test import open_game, start_free_game
+from victory_test import open_game, start_free_game, wait_true
 from tour_test import ready
 
 T = "window.__t"
@@ -35,13 +35,18 @@ def play(pg, key):
             pick = pg.evaluate("""(() => { const ps = [...document.querySelectorAll('#modal .mgcmp p')].map(p => p.innerText);
               const v = t => { const n = t.match(/[\\d.]+/g).map(Number), amt = n[0], r = n[1] / 100, y = n[2], g = Math.pow(1 + r, y); return t.includes('一次') ? amt * g : amt * (g - 1) / r; };
               return v(ps[0]) > v(ps[1]) ? 0 : 1; })()""")
-            pg.evaluate(f"document.querySelectorAll('#modal .mbtns button')[{pick}].click()"); log.append('🅰' if pick == 0 else '🅱'); pg.wait_for_timeout(500)
+            # 按完要等「下一題真的換上來」才繼續；固定等 500 毫秒在畫面卡住時會對同一題重複作答
+            q0 = pg.evaluate("document.querySelector('#modal .mgcmp')?.innerText || ''")
+            pg.evaluate(f"document.querySelectorAll('#modal .mbtns button')[{pick}].click()"); log.append('🅰' if pick == 0 else '🅱')
+            wait_true(pg, f"(document.querySelector('#modal .mgcmp')?.innerText || '') !== {q0!r}", 8000, 100)
         elif h in ('🧾 需要還是想要', '🕵 詐騙識破王'):
-            for _ in range(10):
+            for _ in range(14):
                 it = pg.evaluate("document.getElementById('mgItem')?.innerText || ''")
                 if not it or it == '完成！': break
                 need = it in NEED
-                pg.evaluate(f"document.querySelectorAll('#modal .mbtns button')[{0 if need else 1}].click()"); pg.wait_for_timeout(120)
+                pg.evaluate(f"document.querySelectorAll('#modal .mbtns button')[{0 if need else 1}].click()")
+                # 等下一個項目換上來再分類；固定等 120 毫秒在畫面卡住時會把同一項按兩次
+                wait_true(pg, f"(document.getElementById('mgItem')?.innerText || '') !== {it!r}", 4000, 50)
             log.append('分類完成'); pg.wait_for_timeout(800)
         else:
             if h: pg.evaluate("document.querySelector('#modal .mbtns button:last-child')?.click()")
